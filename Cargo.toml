@@ -1,0 +1,19 @@
+[package]
+name = "blackwell-symplectic-rl"
+version = "0.1.0"
+edition = "2024"
+description = "Acrobot physics and (from v0.2.0) GRPO training in fused CUDA kernels for sm_120a, with a Lean 4 proof of the integrator properties"
+build = "build.rs"
+
+[lib]
+name = "bsrl"
+path = "src/lib.rs"
+
+[[bin]]
+name = "bsrl"
+path = "src/main.rs"
+
+[dependencies]
+
+[profile.release]
+codegen-units = 1
