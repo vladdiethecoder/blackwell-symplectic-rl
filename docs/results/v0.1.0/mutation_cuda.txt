@@ -1,0 +1,5 @@
+mutation: cuda/symplectic_env.cuh kNewtonIters = 3 -> 0 (CPU reference unchanged)
+140:constexpr int kNewtonIters = 0;
+RESULT: test failed as required
+stormer_verlet steps=2000: max |GPU f64 - CPU f64| / max(1, |state|) = 3.276e-2
+thread 'gpu_f64_matches_cpu_reference' (710777) panicked at tests/stage1.rs:71:13:

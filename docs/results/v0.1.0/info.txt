@@ -1,0 +1,32 @@
+device: NVIDIA GeForce RTX 5090
+compute capability: 12.0
+multiprocessors: 170
+cubin bytes: 413488
+--- ptxas report of this build ---
+$ /usr/local/cuda/bin/nvcc -ccbin g++-15 -cubin -arch=sm_120a -O3 -std=c++17 -lineinfo -Xptxas -v -o /run/media/vdubrov/NVMe-Storage/.tmp/bsrl-receipts.UXurnR/target/release/build/blackwell-symplectic-rl-734632a7728d5f57/out/env_kernels.cubin cuda/env_kernels.cu
+# Build cuda_13.1.r13.1/compiler.37061995_0
+ptxas info    : 168 bytes gmem
+ptxas info    : Compiling entry function 'rollout_euler_f64' for 'sm_120a'
+ptxas info    : Function properties for rollout_euler_f64
+    40 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 46 registers, used 0 barriers, 40 bytes cumulative stack size
+ptxas info    : Compile time = 26.043 ms
+ptxas info    : Function properties for __internal_trig_reduction_slowpathd
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Compiling entry function 'rollout_sv_f64' for 'sm_120a'
+ptxas info    : Function properties for rollout_sv_f64
+    40 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 56 registers, used 0 barriers, 40 bytes cumulative stack size
+ptxas info    : Compile time = 44.845 ms
+ptxas info    : Function properties for __internal_trig_reduction_slowpathd
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Compiling entry function 'rollout_euler_f32' for 'sm_120a'
+ptxas info    : Function properties for rollout_euler_f32
+    32 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 33 registers, used 0 barriers, 32 bytes cumulative stack size
+ptxas info    : Compile time = 22.739 ms
+ptxas info    : Compiling entry function 'rollout_sv_f32' for 'sm_120a'
+ptxas info    : Function properties for rollout_sv_f32
+    32 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 40 registers, used 0 barriers, 32 bytes cumulative stack size
+ptxas info    : Compile time = 45.963 ms

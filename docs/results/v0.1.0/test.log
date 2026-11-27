@@ -1,0 +1,56 @@
+   Compiling blackwell-symplectic-rl v0.1.0 (/run/media/vdubrov/NVMe-Storage/.tmp/bsrl-receipts.UXurnR/src)
+    Finished `release` profile [optimized] target(s) in 0.49s
+     Running unittests src/lib.rs (/run/media/vdubrov/NVMe-Storage/.tmp/bsrl-receipts.UXurnR/target/release/deps/bsrl-694607c4e80baa73)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/main.rs (/run/media/vdubrov/NVMe-Storage/.tmp/bsrl-receipts.UXurnR/target/release/deps/bsrl-38d66ef9d2c08ad8)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/stage1.rs (/run/media/vdubrov/NVMe-Storage/.tmp/bsrl-receipts.UXurnR/target/release/deps/stage1-ac2d7fecf3b02abc)
+
+running 8 tests
+test constant_torque_energy_balance ... stormer_verlet tau = 0.5: max over run of |H - H0 - W| / (H0 - Vmin + |W_end|): median 4.161e-4, max 7.731e-3; |W_end| median 4.163e-1
+euler tau = 0.5: max over run of |H - H0 - W| / (H0 - Vmin + |W_end|): median 2.194e0, max 3.587e1; |W_end| median 1.360e1
+ok
+test energy_error_stays_bounded_with_stormer_verlet_and_grows_with_euler ... stormer_verlet: max over run of |dH|/(H0 - Vmin): median 5.713e-4, max 1.557e-3; median growth (last 10% / first 10%) 1.000
+euler: max over run of |dH|/(H0 - Vmin): median 1.360e1, max 1.641e4; median growth (last 10% / first 10%) 4.475
+ok
+test gpu_f64_matches_cpu_reference ... stormer_verlet steps=2000: max |GPU f64 - CPU f64| / max(1, |state|) = 1.479e-14
+euler steps=2000: max |GPU f64 - CPU f64| / max(1, |state|) = 1.468e-11
+stormer_verlet steps=100: max |GPU f64 - CPU f64| / max(1, |state|) = 5.839e-15
+euler steps=100: max |GPU f64 - CPU f64| / max(1, |state|) = 1.036e-14
+ok
+test gpu_rollouts_are_bitwise_deterministic ... stormer_verlet: two f32 runs bitwise equal = true
+euler: two f32 runs bitwise equal = true
+ok
+test ptxas_report_has_four_kernels_and_no_spills ... entry functions: 4
+40 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+40 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+32 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+32 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ok
+test stormer_verlet_is_time_reversible_and_euler_is_not ... stormer_verlet: 50 steps with h then -h, max error GPU f64 3.933e-14, CPU f64 4.738e-14
+euler: 50 steps with h then -h, max error GPU f64 1.290e0, CPU f64 1.290e0
+ok
+test stormer_verlet_tangent_map_is_symplectic_and_euler_is_not ... 10 steps, max |J^T Omega J - Omega|: Stormer-Verlet 1.464e-9, Euler 3.100e-2
+ok
+test sv_step_solves_the_lean_relation ... max |SVStep residual| (CPU f64, 3 Newton steps) = 1.776e-15
+max |GPU f32 - CPU f64| after one step = 9.938e-7
+ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.13s
+
+   Doc-tests bsrl
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
