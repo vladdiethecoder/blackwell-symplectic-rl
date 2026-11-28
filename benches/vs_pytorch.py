@@ -57,6 +57,10 @@ INIT_STREAM = 0xFFFF0000
 CONFIG = dict(groups=1360, steps=200, repeat=5, h=0.02, torque=1.0, lr=1e-2,
               betas=(0.9, 0.999), eps=1e-8, wd=1e-4)
 THRESHOLD = dict(ret=-0.85, success=0.9)
+# The GPU must be otherwise idle. The desktop alone measured 57 to 62 W and
+# its processes hold 641 MiB or less of GPU memory.
+IDLE_LIMIT_W = 90.0
+OTHER_PROCESS_LIMIT_MIB = 1024
 
 MASK64 = (1 << 64) - 1
 
@@ -439,6 +443,33 @@ def with_power(fn, out_dir, name):
     return res
 
 
+def gpu_processes():
+    out = subprocess.run(["nvidia-smi", "--query-compute-apps=pid,used_memory,process_name",
+                          "--format=csv,noheader,nounits"], capture_output=True, text=True).stdout
+    rows = []
+    for line in out.strip().splitlines():
+        pid, mem, name = [x.strip() for x in line.split(",", 2)]
+        rows.append({"pid": int(pid), "used_memory_mib": int(mem), "name": name[:120]})
+    return rows
+
+
+def idle_check(out_dir, name, record):
+    """Six seconds of power samples with no workload of this benchmark, and
+    the other GPU processes. Returns (ok, record)."""
+    s = PowerSampler()
+    t0 = time.time()
+    time.sleep(6.0)
+    rows = s.stop()
+    with open(os.path.join(out_dir, f"power_{name}.csv"), "w") as f:
+        f.write("host_unix," + PowerSampler.FIELDS + "\n")
+        f.writelines(f"{t:.3f},{line}\n" for t, line in rows)
+    p = power_summary(rows, t0 + 1.0, time.time()) or {}
+    procs = gpu_processes()
+    heavy = [r for r in procs if r["used_memory_mib"] > OTHER_PROCESS_LIMIT_MIB and r["pid"] != os.getpid()]
+    ok = bool(p) and p["mean_power_instant_w"] < IDLE_LIMIT_W and not heavy
+    return ok, record({"mode": name, **p, "limit_w": IDLE_LIMIT_W, "heavy_processes": heavy, "ok": ok})
+
+
 def run_json(cmd):
     p = subprocess.run(cmd, capture_output=True, text=True, check=True)
     return json.loads(p.stdout.strip().splitlines()[-1])
@@ -464,15 +495,12 @@ def cmd_all(out_dir, bench, seeds, seconds, impls):
         print(json.dumps(res), flush=True)
         return res
 
-    # Idle power: no process of this benchmark uses the GPU.
-    s = PowerSampler()
-    t0 = time.time()
-    time.sleep(6.0)
-    rows = s.stop()
-    idle = record({"mode": "idle", **(power_summary(rows, t0 + 1.0, time.time()) or {})})
-    with open(os.path.join(out_dir, "power_idle.csv"), "w") as f:
-        f.write("host_unix," + PowerSampler.FIELDS + "\n")
-        f.writelines(f"{t:.3f},{line}\n" for t, line in rows)
+    # The GPU must be otherwise idle before and after the measurements.
+    idle_ok, idle = idle_check(out_dir, "idle", record)
+    if not idle_ok:
+        json.dump({"gpu_idle_ok": False, "idle": idle}, open(os.path.join(out_dir, "summary.json"), "w"), indent=2)
+        print("the GPU is not idle: no measurement", file=sys.stderr)
+        sys.exit(2)
 
     dump_dir = os.path.join(out_dir, "dump")
     record({"mode": "dump", **run_json([bench, "dump", "--seed", "2", "--out", dump_dir])})
@@ -491,9 +519,12 @@ def cmd_all(out_dir, bench, seeds, seconds, impls):
                              "cuda_fused"))]
     for impl in impls:
         thr.append(record(with_power(lambda: cmd_throughput(impl, seconds), out_dir, f"torch_{impl}")))
+    idle_after_ok, idle_after = idle_check(out_dir, "idle_after", record)
     log.close()
 
-    summary = {"check_pass": check["pass"], "idle_power_instant_w": idle.get("mean_power_instant_w"),
+    summary = {"gpu_idle_ok": idle_ok and idle_after_ok, "check_pass": check["pass"],
+               "idle_power_instant_w": idle.get("mean_power_instant_w"),
+               "idle_after_power_instant_w": idle_after.get("mean_power_instant_w"),
                "throughput": {}, "ttt": {}}
     for r in thr:
         p = r.get("power") or {}
@@ -523,6 +554,9 @@ def cmd_all(out_dir, bench, seeds, seconds, impls):
                                               e.get("env_steps_per_joule_above_idle"), t["median_ms"],
                                               " ".join(str(x) for x in t["reached"])]) + "\n")
     print(json.dumps(summary, indent=2))
+    if not summary["gpu_idle_ok"]:
+        print("the GPU was not idle after the measurements", file=sys.stderr)
+        sys.exit(2)
     return summary
 
 

@@ -1,5 +1,49 @@
 # Changelog
 
+## v0.3.0: comparison with PyTorch and Nsight Compute receipts
+
+Not released. Branch `stage3-bench`.
+
+### Added
+
+- `benches/vs_pytorch.py`: the PyTorch baseline with the same math as the
+  kernel, and the benchmark protocol (equivalence check, time to threshold,
+  throughput, power samples).
+
+- `benches/bsrl_bench.rs` (binary `bsrl-bench`): the CUDA side of the
+  protocol.
+
+- `benches/ncu.sh`: the Nsight Compute receipts.
+
+### Changed
+
+- `cuda/fused_rollout_grpo.cu`: a named namespace (`bsrl_grpo`) instead of
+  an anonymous namespace. nvcc gives an anonymous namespace a random internal
+  name, and `-lineinfo` writes the name into the cubin, so two builds of the
+  same source gave different cubins. The machine code is byte-identical to
+  v0.2.0.
+
+### Receipts tooling
+
+The first receipts runs found three problems in `tools/receipts.sh`. The
+script stopped each time, and no result of these runs is in the repository.
+
+- A mutation check ran `cargo test`, which rebuilt the binaries with the
+  mutated kernel. `git checkout` restored the source but did not rebuild,
+  and the benchmark ran next. The PyTorch equivalence check found it: the
+  episodes agreed, but the gradient differed by 1.8e-3 of max abs gradient.
+  The measurements now run before the mutations.
+
+- With `-lineinfo`, nvcc writes the modification time of each source file
+  into the cubin. A restore with `git checkout` therefore gave a different
+  cubin. The mutations now save and restore the source with `cp -p`.
+
+- One run had Counter-Strike 2 on the GPU (idle power 245 W, CUDA
+  throughput 40% lower). The protocol now measures idle power and the other
+  GPU processes before and after the measurements. It stops if the idle
+  power is 90 W or more, or if another process holds more than 1 GiB of GPU
+  memory.
+
 ## v0.2.0: fused GRPO kernel
 
 Code commit: `3c84092` (merged in pull request #1). The receipts in
