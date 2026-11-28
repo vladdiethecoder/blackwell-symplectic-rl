@@ -1,5 +1,71 @@
 # Changelog
 
+## v0.2.0: fused GRPO kernel
+
+Code commit: `3c84092` on branch `stage2-grpo`. The receipts in
+`docs/results/v0.2.0/` come from a clean clone of that commit
+(`tools/receipts.sh 3c84092`).
+
+### Added
+
+- `cuda/fused_rollout_grpo.cu`: one GRPO iteration in one launch. The README
+  section "The GRPO kernel" describes it.
+
+- `src/policy.rs`: the f64 CPU reference of the policy, the random numbers,
+  the analytic backward pass and the advantages.
+
+- `src/grpo.rs` and `bsrl train`: the host driver. The command also evaluates
+  the trained weights with both integrators.
+
+- `tests/stage2.rs`: five checks.
+
+- `tools/receipts.sh`: training on seeds 2 to 6 with both integrators,
+  `cross_eval.csv`, and a mutation of the GRPO backward pass.
+
+### Changed
+
+- `src/cuda.rs`: two modules. `Gpu::launch` does not wait. `Gpu::sync` waits.
+
+- `build.rs`: compiles each `.cu` file. The report files are
+  `NAME.ptxas.txt`.
+
+- The core (`cuda/` and `src/`) has 2066 lines, or 1699 lines without blank
+  lines and comment lines. The plan gave 1,500 to 2,000 lines.
+
+### Changes to the plan
+
+- The policy has 3 discrete actions. The hidden width is 32, the warp width,
+  so the gradient reduction needs no float atomics.
+
+- Each lane computes the softmax over its own 3 logits with a max shift.
+  The warp shuffles compute the group statistics of the return, not the
+  softmax.
+
+- One update for each batch of rollouts makes the ratio `π / π_old` exactly
+  1. The PPO clip then has no effect, so the kernel does not implement it.
+
+- The kernel does not store the episodes. The backward pass runs the episode
+  again from the same random numbers.
+
+### Test limits
+
+- `gpu_gradient_matches_cpu_f64_on_the_same_episodes`: the first version
+  required a per-component max_rel_err below 1e-4. The first run measured
+  8.7e-4 with f64 advantages and 1.09e-4 with the kernel advantages. Within a
+  group the advantages sum to zero. For some components, the sum of the
+  absolute values of the terms is 7.2e3 times the result. f32 rounding then
+  gives a relative error near 4e-4.
+
+- The same test now divides the error by the sum of the absolute values of
+  the terms. The limits are 1e-6 (kernel advantages, measured 1.6e-7) and
+  1e-5 (f64 advantages, measured 3.1e-7). A mutation of the backward pass
+  gives 5.2e-2. The limit 1e-4 for the CPU f64 finite-difference test did not
+  change.
+
+- `training_improves_swing_up_return_and_is_bitwise_deterministic`: the
+  limits (improvement of 0.5 m or more, success of 0.5 or more) and seed 2
+  were set after the pilot with seed 1 and before the first run with seed 2.
+
 ## v0.1.0: physics kernel and Lean proof
 
 Code commit: `f75c982`. The receipts in `docs/results/v0.1.0/` come from a

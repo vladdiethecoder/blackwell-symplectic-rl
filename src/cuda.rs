@@ -1,5 +1,5 @@
 //! A minimal binding to the CUDA driver API (`libcuda.so`), with no crate
-//! dependencies. It loads the cubin that `build.rs` compiles.
+//! dependencies. It loads the cubins that `build.rs` compiles.
 
 use std::ffi::{CStr, CString, c_char, c_int, c_uint, c_void};
 use std::marker::PhantomData;
@@ -52,8 +52,14 @@ const ATTR_CC_MINOR: c_int = 76;
 
 /// The cubin that `build.rs` compiles from `cuda/env_kernels.cu`.
 pub static CUBIN: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/env_kernels.cubin"));
-/// The nvcc command and the complete `-Xptxas -v` report of the build.
-pub static PTXAS_REPORT: &str = include_str!(concat!(env!("OUT_DIR"), "/ptxas.txt"));
+/// The nvcc command and the complete `-Xptxas -v` report for `CUBIN`.
+pub static PTXAS_REPORT: &str = include_str!(concat!(env!("OUT_DIR"), "/env_kernels.ptxas.txt"));
+/// The cubin that `build.rs` compiles from `cuda/fused_rollout_grpo.cu`.
+pub static GRPO_CUBIN: &[u8] =
+    include_bytes!(concat!(env!("OUT_DIR"), "/fused_rollout_grpo.cubin"));
+/// The nvcc command and the complete `-Xptxas -v` report for `GRPO_CUBIN`.
+pub static GRPO_PTXAS_REPORT: &str =
+    include_str!(concat!(env!("OUT_DIR"), "/fused_rollout_grpo.ptxas.txt"));
 
 fn check(r: CuResult, what: &str) -> Result<(), String> {
     if r == 0 {
@@ -71,12 +77,30 @@ fn check(r: CuResult, what: &str) -> Result<(), String> {
     Err(format!("{what}: {text}"))
 }
 
-/// The primary context of device 0, with the kernel module loaded. The
+/// Loads a cubin. The ELF loader needs an 8-byte aligned image.
+///
+/// # Safety
+/// A context must be current.
+unsafe fn load(cubin: &[u8]) -> Result<CuModule, String> {
+    let mut image = vec![0u64; cubin.len().div_ceil(8)];
+    let mut module: CuModule = std::ptr::null_mut();
+    // SAFETY: the image buffer holds cubin.len() bytes.
+    unsafe {
+        std::ptr::copy_nonoverlapping(cubin.as_ptr(), image.as_mut_ptr().cast::<u8>(), cubin.len());
+        check(
+            cuModuleLoadData(&mut module, image.as_ptr().cast()),
+            "cuModuleLoadData",
+        )?;
+    }
+    Ok(module)
+}
+
+/// The primary context of device 0, with both kernel modules loaded. The
 /// context is current on the thread that calls `Gpu::new`; use a `Gpu` on that
 /// thread only.
 pub struct Gpu {
     dev: CuDevice,
-    module: CuModule,
+    modules: [CuModule; 2],
 }
 
 impl Gpu {
@@ -92,19 +116,10 @@ impl Gpu {
                 "cuDevicePrimaryCtxRetain",
             )?;
             check(cuCtxSetCurrent(ctx), "cuCtxSetCurrent")?;
-            // Copy the image to an 8-byte aligned buffer for the ELF loader.
-            let mut image = vec![0u64; CUBIN.len().div_ceil(8)];
-            std::ptr::copy_nonoverlapping(
-                CUBIN.as_ptr(),
-                image.as_mut_ptr().cast::<u8>(),
-                CUBIN.len(),
-            );
-            let mut module: CuModule = std::ptr::null_mut();
-            check(
-                cuModuleLoadData(&mut module, image.as_ptr().cast()),
-                "cuModuleLoadData",
-            )?;
-            Ok(Gpu { dev, module })
+            Ok(Gpu {
+                dev,
+                modules: [load(CUBIN)?, load(GRPO_CUBIN)?],
+            })
         }
     }
 
@@ -135,7 +150,8 @@ impl Gpu {
         self.attr(ATTR_MULTIPROCESSOR_COUNT)
     }
 
-    /// Launches `name` on a 1D grid and waits for it.
+    /// Enqueues `name` on a 1D grid on the default stream. It does not wait;
+    /// call `sync`.
     ///
     /// # Safety
     /// `args` must match the kernel parameters in count, order and type, and
@@ -151,10 +167,13 @@ impl Gpu {
         let mut f: CuFunction = std::ptr::null_mut();
         // SAFETY: the caller guarantees the argument list (see above).
         unsafe {
-            check(
-                cuModuleGetFunction(&mut f, self.module, cname.as_ptr()),
-                name,
-            )?;
+            if !self
+                .modules
+                .iter()
+                .any(|&m| cuModuleGetFunction(&mut f, m, cname.as_ptr()) == 0)
+            {
+                return Err(format!("no kernel named {name}"));
+            }
             check(
                 cuLaunchKernel(
                     f,
@@ -170,17 +189,24 @@ impl Gpu {
                     std::ptr::null_mut(),
                 ),
                 name,
-            )?;
-            check(cuCtxSynchronize(), name)
+            )
         }
+    }
+
+    /// Waits for all enqueued work and returns its first error.
+    pub fn sync(&self) -> Result<(), String> {
+        // SAFETY: plain driver call.
+        unsafe { check(cuCtxSynchronize(), "cuCtxSynchronize") }
     }
 }
 
 impl Drop for Gpu {
     fn drop(&mut self) {
-        // SAFETY: the module and the context reference belong to this value.
+        // SAFETY: the modules and the context reference belong to this value.
         unsafe {
-            cuModuleUnload(self.module);
+            for &m in &self.modules {
+                cuModuleUnload(m);
+            }
             cuDevicePrimaryCtxRelease_v2(self.dev);
         }
     }
@@ -223,6 +249,7 @@ impl<T: Copy> DevBuf<T> {
         Ok(b)
     }
 
+    /// Waits for enqueued work (the copy is synchronous) and copies to the host.
     pub fn to_vec(&self) -> Result<Vec<T>, String> {
         let mut v = Vec::<T>::with_capacity(self.len);
         // SAFETY: the copy writes exactly len values, then the length is set.
@@ -234,6 +261,11 @@ impl<T: Copy> DevBuf<T> {
             v.set_len(self.len);
         }
         Ok(v)
+    }
+
+    /// The device address.
+    pub fn addr(&self) -> u64 {
+        self.ptr
     }
 
     /// A pointer to the device address, for a kernel argument list.

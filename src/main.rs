@@ -7,9 +7,16 @@
 //!       explicit Euler from the same start states (angles uniform in
 //!       [-pi, pi), momenta 0). Prints a JSON summary of the energy drift.
 //!       With --out, also writes DIR/drift.json and DIR/drift_trace.csv.
+//!   bsrl train [--iters N] [--groups G] [--steps T] [--repeat R] [--lr X]
+//!              [--seed S] [--method sv|euler] [--out DIR]
+//!       GRPO training with the fused kernel. Prints a JSON summary. With
+//!       --out, also writes DIR/train.json, DIR/train_curve.csv (one row of
+//!       statistics for each iteration) and DIR/policy.json (the weights).
 
 use bsrl::acrobot::{V_MIN, start_states};
-use bsrl::cuda::{Gpu, PTXAS_REPORT};
+use bsrl::cuda::{GRPO_PTXAS_REPORT, Gpu, PTXAS_REPORT};
+use bsrl::grpo::{Config, STAT_NAMES, STATS, Trainer};
+use bsrl::policy::init_params;
 use bsrl::rollout::{Method, Real, Rollout, run};
 use std::fmt::Write as _;
 
@@ -158,8 +165,131 @@ fn info() -> Result<(), String> {
     println!("compute capability: {major}.{minor}");
     println!("multiprocessors: {}", gpu.sm_count());
     println!("cubin bytes: {}", bsrl::cuda::CUBIN.len());
-    println!("--- ptxas report of this build ---");
+    println!("--- ptxas report: cuda/env_kernels.cu ---");
     print!("{PTXAS_REPORT}");
+    println!("--- ptxas report: cuda/fused_rollout_grpo.cu ---");
+    print!("{GRPO_PTXAS_REPORT}");
+    Ok(())
+}
+
+fn train(args: &[String]) -> Result<(), String> {
+    let mut c = Config::default();
+    let mut iters = 200usize;
+    let mut out: Option<String> = None;
+    let mut it = args.iter();
+    while let Some(a) = it.next() {
+        let v = it.next().ok_or(format!("{a} needs a value"))?;
+        let num = || v.parse::<f64>().map_err(|e| format!("{a}: {e}"));
+        match a.as_str() {
+            "--iters" => iters = num()? as usize,
+            "--groups" => c.groups = num()? as usize,
+            "--steps" => c.steps = num()? as usize,
+            "--repeat" => c.repeat = num()? as usize,
+            "--lr" => c.lr = num()?,
+            "--seed" => c.seed = v.parse().map_err(|e| format!("{a}: {e}"))?,
+            "--method" => {
+                c.method = match v.as_str() {
+                    "sv" => Method::StormerVerlet,
+                    "euler" => Method::Euler,
+                    _ => return Err(format!("unknown method {v}")),
+                }
+            }
+            "--out" => out = Some(v.clone()),
+            _ => return Err(format!("unknown option {a}")),
+        }
+    }
+    let gpu = Gpu::new()?;
+    let mut t = Trainer::new(&gpu, c.clone(), &init_params(c.seed), iters)?;
+    let clock = std::time::Instant::now();
+    t.train(iters)?;
+    let seconds = clock.elapsed().as_secs_f64();
+    let st = t.stats()?;
+    let row = |i: usize, k: usize| st[i * STATS + k] as f64;
+    let window = |lo: usize, hi: usize, k: usize| {
+        (lo..hi).map(|i| row(i, k)).sum::<f64>() / (hi - lo) as f64
+    };
+    let w = (iters / 10).max(1);
+    let physics_steps = (t.trajectories() * c.steps * c.repeat * iters) as f64;
+    let mut j = String::new();
+    let _ = write!(
+        j,
+        "{{\n  \"device\": \"{}\",\n  \"method\": \"{}\",\n  \"iterations\": {iters},\n  \"groups\": {},\n  \"trajectories_per_iteration\": {},\n  \"control_steps\": {},\n  \"repeat\": {},\n  \"h\": {},\n  \"torque\": {},\n  \"lr\": {},\n  \"wd\": {},\n  \"seed\": {},\n  \"seconds\": {seconds:.3},\n  \"physics_steps_per_second\": {:.4e},\n  \"window\": {w},\n  \"first_window\": {{",
+        gpu.name(),
+        c.method.name(),
+        c.groups,
+        t.trajectories(),
+        c.steps,
+        c.repeat,
+        c.h,
+        c.torque,
+        c.lr,
+        c.wd,
+        c.seed,
+        physics_steps / seconds
+    );
+    for (name, (lo, hi)) in [
+        ("first_window", (0, w)),
+        ("last_window", (iters - w, iters)),
+    ] {
+        if name == "last_window" {
+            j.push_str("},\n  \"last_window\": {");
+        }
+        for (k, n) in STAT_NAMES.iter().enumerate() {
+            let _ = write!(
+                j,
+                "{}\"{n}\": {:.6e}",
+                if k > 0 { ", " } else { "" },
+                window(lo, hi, k)
+            );
+        }
+    }
+    j.push('}');
+    // Evaluate the trained weights with both integrators: 10 launches without
+    // updates, with a seed that training did not use.
+    let trained = t.params()?;
+    j.push_str(",\n  \"evaluation\": {");
+    for (n, m) in [Method::StormerVerlet, Method::Euler]
+        .into_iter()
+        .enumerate()
+    {
+        let ec = Config {
+            method: m,
+            seed: c.seed + 1_000_000,
+            ..c.clone()
+        };
+        let mut e = Trainer::new(&gpu, ec, &trained, 10)?;
+        e.evaluate(10)?;
+        let es = e.stats()?;
+        let _ = write!(
+            j,
+            "{}\n    \"{}\": {{",
+            if n > 0 { "," } else { "" },
+            m.name()
+        );
+        for (k, name) in STAT_NAMES.iter().enumerate() {
+            let v = (0..10).map(|i| es[i * STATS + k] as f64).sum::<f64>() / 10.0;
+            let _ = write!(j, "{}\"{name}\": {v:.6e}", if k > 0 { ", " } else { "" });
+        }
+        j.push('}');
+    }
+    j.push_str("\n  }\n}\n");
+    print!("{j}");
+    if let Some(dir) = out {
+        std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+        let mut csv = format!("iteration,{}\n", STAT_NAMES.join(","));
+        for i in 0..iters {
+            let vals: Vec<String> = (0..STATS).map(|k| format!("{:.7e}", row(i, k))).collect();
+            let _ = writeln!(csv, "{i},{}", vals.join(","));
+        }
+        let params: Vec<String> = t.params()?.iter().map(|v| format!("{v:e}")).collect();
+        std::fs::write(format!("{dir}/train.json"), &j).map_err(|e| e.to_string())?;
+        std::fs::write(format!("{dir}/train_curve.csv"), csv).map_err(|e| e.to_string())?;
+        std::fs::write(
+            format!("{dir}/policy.json"),
+            format!("[{}]\n", params.join(",")),
+        )
+        .map_err(|e| e.to_string())?;
+    }
     Ok(())
 }
 
@@ -167,8 +297,9 @@ fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let result = match args.first().map(String::as_str) {
         Some("info") => info(),
+        Some("train") => train(&args[1..]),
         Some("drift") => parse(&args[1..]).and_then(|o| if o.f64 { drift::<f64>(&o) } else { drift::<f32>(&o) }),
-        _ => Err("usage: bsrl info | bsrl drift [--n N] [--steps S] [--h H] [--seed X] [--f64] [--out DIR]".to_string()),
+        _ => Err("usage: bsrl info | bsrl drift [--n N] [--steps S] [--h H] [--seed X] [--f64] [--out DIR] | bsrl train [--iters N] [--groups G] [--steps T] [--repeat R] [--lr X] [--seed S] [--method sv|euler] [--out DIR]".to_string()),
     };
     if let Err(e) = result {
         eprintln!("error: {e}");
