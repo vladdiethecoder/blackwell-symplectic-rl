@@ -2,7 +2,12 @@
 # Receipts for one commit, from a clean clone: environment, build with the
 # ptxas reports, tests with their measured values, the drift summary, GRPO
 # training with both integrators on held-out seeds and the cross-evaluation,
-# the Lean build with axioms, three mutation checks, and SHA256SUMS.
+# the Lean build with axioms, three mutation checks, the Stage 3 comparison
+# with PyTorch (benches/vs_pytorch.py, with power samples), the Nsight Compute
+# receipts (benches/ncu.sh), and SHA256SUMS.
+#
+# BSRL_PYTHON: a Python with torch and numpy for the benchmark. Default:
+# ~/.venvs/bsrl-bench/bin/python.
 #
 # Usage: tools/receipts.sh [COMMIT] [OUT_DIR]
 #   COMMIT   default HEAD
@@ -21,6 +26,7 @@ git clone --quiet --no-hardlinks "$repo" "$work/src"
 git -C "$work/src" checkout --quiet "$rev"
 cd "$work/src"
 export CARGO_TARGET_DIR="$work/target"
+py=${BSRL_PYTHON:-$HOME/.venvs/bsrl-bench/bin/python}
 
 {
 	echo "commit: $rev"
@@ -32,6 +38,9 @@ export CARGO_TARGET_DIR="$work/target"
 	rustc --version
 	cargo --version
 	(cd lean && lean --version && lake --version)
+	ncu --version | tail -1
+	echo "benchmark python: $py"
+	uv pip freeze --python "$py" 2>/dev/null || true
 } >"$out/env.txt" 2>&1
 
 cargo build --release 2>&1 | tee "$out/build.log"
@@ -120,6 +129,17 @@ sed -i 's/sb\[lane\]\[i\] = s \* (1.f - h1\[i\] \* h1\[i\]);/sb[lane][i] = s;/' 
 	fi
 } >"$out/mutation_grpo.txt"
 git checkout --quiet -- cuda/fused_rollout_grpo.cu
+
+# Stage 3: the comparison with PyTorch and the Nsight Compute receipts. The
+# torch.compile caches start empty, so the recorded compile time is a cold
+# compile. The GPU also drives the desktop; bench_env.json lists the other
+# GPU processes.
+env -u PYTHONPATH -u PYTHONHOME TORCHINDUCTOR_CACHE_DIR="$work/inductor" TRITON_CACHE_DIR="$work/triton" \
+	"$py" benches/vs_pytorch.py all "$out/bench" --bench "$CARGO_TARGET_DIR/release/bsrl-bench" \
+	>"$out/bench.log" 2>&1 || { echo "benchmark failed; see $out/bench.log"; exit 1; }
+python3 -c "import json,sys; s=json.load(open('$out/bench/summary.json')); sys.exit(0 if s['check_pass'] else 1)" ||
+	{ echo "the PyTorch equivalence check failed"; exit 1; }
+benches/ncu.sh "$CARGO_TARGET_DIR/release/bsrl" "$out/ncu" >/dev/null
 
 cd "$out"
 find . -type f ! -name SHA256SUMS | sed 's|^\./||' | LC_ALL=C sort | xargs sha256sum >SHA256SUMS
