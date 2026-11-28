@@ -1,0 +1,6 @@
+mutation: cuda/fused_rollout_grpo.cu dz1 = (W2 dz2) * (1 - h1^2) -> W2 dz2 (CPU reference unchanged)
+269:                    sb[lane][i] = s;
+RESULT: test failed as required
+256 trajectories x 50 steps, kernel advantages: max |error| / sum |terms| 5.155e-2; max_rel_err 4.485e-1 (floor 1e-3 max |grad|); max |error| / max |grad| 3.139e-3; max sum |terms| / |grad| 7.188e3
+256 trajectories x 50 steps, f64 advantages: max |error| / sum |terms| 5.155e-2; max_rel_err 4.485e-1 (floor 1e-3 max |grad|); max |error| / max |grad| 3.139e-3; max sum |terms| / |grad| 7.193e3
+thread 'gpu_gradient_matches_cpu_f64_on_the_same_episodes' (898242) panicked at tests/stage2.rs:179:5:

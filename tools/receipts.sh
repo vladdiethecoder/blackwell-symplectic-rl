@@ -2,7 +2,12 @@
 # Receipts for one commit, from a clean clone: environment, build with the
 # ptxas reports, tests with their measured values, the drift summary, GRPO
 # training with both integrators on held-out seeds and the cross-evaluation,
-# the Lean build with axioms, three mutation checks, and SHA256SUMS.
+# the Lean build with axioms, three mutation checks, the Stage 3 comparison
+# with PyTorch (benches/vs_pytorch.py, with power samples), the Nsight Compute
+# receipts (benches/ncu.sh), and SHA256SUMS.
+#
+# BSRL_PYTHON: a Python with torch and numpy for the benchmark. Default:
+# ~/.venvs/bsrl-bench/bin/python.
 #
 # Usage: tools/receipts.sh [COMMIT] [OUT_DIR]
 #   COMMIT   default HEAD
@@ -21,6 +26,7 @@ git clone --quiet --no-hardlinks "$repo" "$work/src"
 git -C "$work/src" checkout --quiet "$rev"
 cd "$work/src"
 export CARGO_TARGET_DIR="$work/target"
+py=${BSRL_PYTHON:-$HOME/.venvs/bsrl-bench/bin/python}
 
 {
 	echo "commit: $rev"
@@ -32,6 +38,9 @@ export CARGO_TARGET_DIR="$work/target"
 	rustc --version
 	cargo --version
 	(cd lean && lean --version && lake --version)
+	ncu --version | tail -1
+	echo "benchmark python: $py"
+	uv pip freeze --python "$py" 2>/dev/null || true
 } >"$out/env.txt" 2>&1
 
 cargo build --release 2>&1 | tee "$out/build.log"
@@ -75,6 +84,21 @@ PY
 	} >"$out/lean.txt"
 )
 
+# Stage 3: the comparison with PyTorch and the Nsight Compute receipts. They
+# run before the mutation checks: a mutation rebuilds the binaries. The
+# torch.compile caches start empty, so the recorded compile time is a cold
+# compile. The GPU also drives the desktop; bench_env.json lists the other
+# GPU processes.
+cubins() { find "$CARGO_TARGET_DIR/release/build" -name '*.cubin' -exec sha256sum {} + | sed "s|$CARGO_TARGET_DIR/||" | LC_ALL=C sort; }
+cubins >"$out/cubins.sha256"
+env -u PYTHONPATH -u PYTHONHOME TORCHINDUCTOR_CACHE_DIR="$work/inductor" TRITON_CACHE_DIR="$work/triton" \
+	"$py" benches/vs_pytorch.py all "$out/bench" --bench "$CARGO_TARGET_DIR/release/bsrl-bench" \
+	>"$out/bench.log" 2>&1 || { echo "benchmark failed; see $out/bench.log"; exit 1; }
+python3 -c "import json,sys; s=json.load(open('$out/bench/summary.json')); sys.exit(0 if s['check_pass'] else 1)" ||
+	{ echo "the PyTorch equivalence check failed"; exit 1; }
+benches/ncu.sh "$CARGO_TARGET_DIR/release/bsrl" "$out/ncu" >/dev/null
+cubins | cmp -s - "$out/cubins.sha256" || { echo "the cubins changed during the measurements"; exit 1; }
+
 # Mutation 1 (Lean): a wrong sign in the end-momentum equation of SVStep.
 # The proof of sv_reversible must fail.
 cp -r lean "$work/lean-mutant"
@@ -91,8 +115,19 @@ sed -i "0,/z'.p1 = m1 - k \* g.hq1/s//z'.p1 = m1 + k * g.hq1/" "$work/lean-mutan
 	fi
 } >"$out/mutation_lean.txt"
 
+# The CUDA mutations save the source with cp -p and restore it the same way:
+# with -lineinfo, nvcc writes the modification time of each source file into
+# the cubin. touch build.rs makes cargo run nvcc again on the restored file.
+restore() {
+	cp -p "$work/orig" "$1"
+	touch build.rs
+	cargo build --release --quiet
+	git diff --quiet || { echo "the restore left a change in the tree"; exit 1; }
+}
+
 # Mutation 2 (CUDA): no Newton steps for q2'. The kernel then does not solve
 # the relation, and the GPU-against-CPU test must fail.
+cp -p cuda/symplectic_env.cuh "$work/orig"
 sed -i 's/constexpr int kNewtonIters = 3;/constexpr int kNewtonIters = 0;/' cuda/symplectic_env.cuh
 {
 	echo "mutation: cuda/symplectic_env.cuh kNewtonIters = 3 -> 0 (CPU reference unchanged)"
@@ -104,10 +139,11 @@ sed -i 's/constexpr int kNewtonIters = 3;/constexpr int kNewtonIters = 0;/' cuda
 		grep -E 'max \|GPU|panicked' "$work/cuda-mutant.log" | head -6
 	fi
 } >"$out/mutation_cuda.txt"
-git checkout --quiet -- cuda/symplectic_env.cuh
+restore cuda/symplectic_env.cuh
 
 # Mutation 3 (CUDA): no tanh derivative (1 - h1^2) in the layer-1 backward
 # pass of the GRPO kernel. The GPU-against-CPU gradient test must fail.
+cp -p cuda/fused_rollout_grpo.cu "$work/orig"
 sed -i 's/sb\[lane\]\[i\] = s \* (1.f - h1\[i\] \* h1\[i\]);/sb[lane][i] = s;/' cuda/fused_rollout_grpo.cu
 {
 	echo "mutation: cuda/fused_rollout_grpo.cu dz1 = (W2 dz2) * (1 - h1^2) -> W2 dz2 (CPU reference unchanged)"
@@ -119,7 +155,9 @@ sed -i 's/sb\[lane\]\[i\] = s \* (1.f - h1\[i\] \* h1\[i\]);/sb[lane][i] = s;/' 
 		grep -E 'advantages:|panicked' "$work/grpo-mutant.log" | head -6
 	fi
 } >"$out/mutation_grpo.txt"
-git checkout --quiet -- cuda/fused_rollout_grpo.cu
+restore cuda/fused_rollout_grpo.cu
+# The restored build must give the measured cubins again.
+cubins | cmp -s - "$out/cubins.sha256" || { echo "the restored cubins differ from the measured cubins"; exit 1; }
 
 cd "$out"
 find . -type f ! -name SHA256SUMS | sed 's|^\./||' | LC_ALL=C sort | xargs sha256sum >SHA256SUMS

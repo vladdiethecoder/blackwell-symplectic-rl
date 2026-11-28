@@ -1,0 +1,28 @@
+{
+  "device": "NVIDIA GeForce RTX 5090",
+  "compute_capability": "12.0",
+  "precision": "f32",
+  "trajectories": 4096,
+  "steps": 10000,
+  "h": 0.02,
+  "seed": 1,
+  "start_states": "q1, q2 uniform in [-pi, pi), p1 = p2 = 0, tau = 0",
+  "relative_error": "|H(z_n) - H(z_0)| / (H(z_0) - V_min)",
+  "methods": {
+    "stormer_verlet": {
+      "max_over_run": {"median": 5.852131e-4, "p99": 1.400320e-3, "max": 1.556522e-3},
+      "at_end": {"median": 9.734740e-5, "p99": 6.034056e-4, "max": 1.060480e-3},
+      "finite_end_states": 4096,
+      "kernel_seconds": 0.0101,
+      "steps_per_second": 4.0589e9
+    },
+    "euler": {
+      "max_over_run": {"median": 1.339898e1, "p99": 5.676943e2, "max": 3.065154e4},
+      "at_end": {"median": 4.995368e0, "p99": 2.778571e2, "max": 1.644257e4},
+      "finite_end_states": 4096,
+      "kernel_seconds": 0.0042,
+      "steps_per_second": 9.6858e9
+    }
+  },
+  "timing_note": "host wall clock around one launch and cuCtxSynchronize, after one warm-up launch; not a benchmark"
+}

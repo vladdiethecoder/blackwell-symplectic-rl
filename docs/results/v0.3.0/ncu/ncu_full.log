@@ -1,0 +1,29 @@
+==PROF== Connected to process 897486 (/run/media/vdubrov/NVMe-Storage/.tmp/bsrl-receipts.pLoUKW/target/release/bsrl)
+==PROF== Profiling "grpo_sv": 0%
+==WARNING== Launching the workload is taking more time than expected. If this continues to hang, terminate the profile and re-try by profiling the range of all related launches using '--replay-mode range'. See https://docs.nvidia.com/nsight-compute/ProfilingGuide/index.html#replay for more details.
+....50%....100% - 41 passes
+{
+  "device": "NVIDIA GeForce RTX 5090",
+  "method": "stormer_verlet",
+  "iterations": 4,
+  "groups": 1360,
+  "trajectories_per_iteration": 43520,
+  "control_steps": 200,
+  "repeat": 5,
+  "h": 0.02,
+  "torque": 1,
+  "lr": 0.01,
+  "wd": 0.0001,
+  "seed": 2,
+  "seconds": 13.834,
+  "physics_steps_per_second": 1.2583e7,
+  "window": 1,
+  "first_window": {"mean_return": -1.964856e0, "success": 0.000000e0, "mean_max_energy_err": 9.322439e-4, "max_energy_err": 5.475044e-3, "replay_mismatch": 0.000000e0, "entropy": 1.098574e0, "grad_norm": 5.350708e-3, "group_std": 1.982367e-2},
+  "last_window": {"mean_return": -1.957923e0, "success": 0.000000e0, "mean_max_energy_err": 1.117841e-3, "max_energy_err": 5.871773e-3, "replay_mismatch": 0.000000e0, "entropy": 1.062073e0, "grad_norm": 4.602229e-3, "group_std": 2.404585e-2},
+  "evaluation": {
+    "stormer_verlet": {"mean_return": -1.954803e0, "success": 0.000000e0, "mean_max_energy_err": 1.202815e-3, "max_energy_err": 7.142639e-3, "replay_mismatch": 0.000000e0, "entropy": 1.018382e0, "grad_norm": 4.914914e-3, "group_std": 2.598288e-2},
+    "euler": {"mean_return": -1.877683e0, "success": 1.838235e-5, "mean_max_energy_err": 5.742696e0, "max_energy_err": 2.039724e1, "replay_mismatch": 0.000000e0, "entropy": 1.024873e0, "grad_norm": 4.813833e-3, "group_std": 7.606510e-2}
+  }
+}
+==PROF== Disconnected from process 897486
+==PROF== Report: /home/vdubrov/blackwell-symplectic-rl/docs/results/v0.3.0/ncu/ncu_full.ncu-repz

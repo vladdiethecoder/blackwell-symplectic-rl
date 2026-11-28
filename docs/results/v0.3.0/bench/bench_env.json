@@ -1,0 +1,39 @@
+{
+  "python": "3.14.7",
+  "torch": "2.14.1+cu130",
+  "torch_cuda": "13.0",
+  "triton": "3.8.0",
+  "numpy": "2.5.5",
+  "platform": "Linux-7.2.12-200.fc44.x86_64-x86_64-with-glibc2.43",
+  "device": "NVIDIA GeForce RTX 5090",
+  "capability": [
+    12,
+    0
+  ],
+  "config": {
+    "groups": 1360,
+    "steps": 200,
+    "repeat": 5,
+    "h": 0.02,
+    "torque": 1.0,
+    "lr": 0.01,
+    "betas": [
+      0.9,
+      0.999
+    ],
+    "eps": 1e-08,
+    "wd": 0.0001
+  },
+  "threshold": {
+    "ret": -0.85,
+    "success": 0.9
+  },
+  "env_steps_per_iteration": 43520000,
+  "nvidia_smi": "615.78.08, 600.00 W, 3105 MHz",
+  "other_gpu_processes": [
+    "654361, /usr/bin/kwin_wayland, 170 MiB",
+    "3490971, /home/vdubrov/.local/share/Steam/steamrt64/steamwebhelper, 14 MiB",
+    "3951500, /opt/google/chrome/chrome --type=gpu-process --gpu-recent-crash-count=0 --ozone-platform=wayland --render-node-override=/dev/dri/renderD129 --crashpad-handler-pid=3951433 --enable-crash-reporter=6a85d336-ee4a-4ffa-9782-85bf020665e4? --change-stack-guard-on-fork=enable --gpu-preferences=YAAAAAAAAAAgAQAEAAAAAAAAAAAAAGAASAAAAAAAAAABAAAAAAAAAEAAAAAAAAAAAAAAAAAAAAACAAAAAAAAAAAAAAAAAAAAMAAAAAAAAAAwAAAAAAAAAAAAAAAAAAAACAAAAAAAAAAMAAAAAQAAAAAAAAAAAAAACAAAAAAAAAAIAAAAAAAAAA== --shared-files --metrics-shmem-handle=4?i?3373348153725210507?11570816021200495550?262144 --field-trial-handle=3?i?8298375303543063690?5121335337342591776?262144 --variations-seed-version=20261115-030042.384000-production --pseudonymization-salt-handle=7?i?8528812838971647460?11151389492424327915?4 --trace-process-track-uuid=3190708988185955192, 229 MiB",
+    "212663, /home/vdubrov/.config/discord/app-1.0.169/Discord --type=gpu-process --ozone-platform=wayland --render-node-override=/dev/dri/renderD129 --crashpad-handler-pid=212633 --enable-crash-reporter=eaa20465-ebc2-40ef-90a9-6390d9eea945?no_channel --user-data-dir=/home/vdubrov/.config/discord --gpu-preferences=YAAAAAAAAAAgAQAEAAAAAAAAAAAAAGAASAAAAAAAAAABAAAAAAAAAEAAAAAAAAAAAAAAAAAAAAACAAAAAAAAAAAAAAAAAAAAMAAAAAAAAAAwAAAAAAAAAAAAAAAAAAAACAAAAAAAAAAMAAAAAQAAAAAAAAAAAAAACAAAAAAAAAAIAAAAAAAAAA== --shared-files --field-trial-handle=3?i?17561111258619243807?5763983592478318855?262144 --enable-features=DocumentPolicyIncludeJSCallStacksInCrashReports?PdfUseShowSaveFilePicker --disable-features=AllowAggressiveThrottlingWithWebSocket?DropInputEventsWhilePaintHolding?HardwareMediaKeyHandling?IntensiveWakeUpThrottling?LocalNetworkAccessChecks?MediaSessionService?ScreenAIOCREnabled?SpareRendererForSitePerProcess?TraceSiteInstanceGetProcessCreation?UseEcoQoSForBackgroundProcess?WaylandWpColorManagerV1?WinRetrieveSuggestionsOnlyOnDemand --variations-seed-version --pseudonymization-salt-handle=7?i?1172268348023244863?6575682373031719977?4 --trace-process-track-uuid=3190708988185955192, 599 MiB"
+  ]
+}

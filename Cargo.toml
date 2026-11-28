@@ -1,10 +1,11 @@
 [package]
 name = "blackwell-symplectic-rl"
-version = "0.2.0"
+version = "0.3.0"
 edition = "2024"
 description = "Acrobot physics and GRPO training in fused CUDA kernels for sm_120a, with a Lean 4 proof of the integrator properties"
 license = "MIT"
 build = "build.rs"
+autobenches = false
 
 [lib]
 name = "bsrl"
@@ -15,6 +16,10 @@ name = "bsrl"
 path = "src/main.rs"
 
 [dependencies]
+
+[[bin]]
+name = "bsrl-bench"
+path = "benches/bsrl_bench.rs"
 
 [profile.release]
 codegen-units = 1

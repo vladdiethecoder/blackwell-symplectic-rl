@@ -1,0 +1,146 @@
+{"mode": "idle", "cooldown_seconds": 0.020040273666381836, "samples": 50, "mean_power_instant_w": 74.9164, "mean_power_draw_w": 73.98719999999999, "min_power_instant_w": 73.24, "max_power_instant_w": 76.77, "limit_w": 90.0, "heavy_processes": [], "ok": true}
+{"mode": "dump", "groups": 64, "steps": 200, "repeat": 5, "h": 0.02, "torque": 1, "seed": 2, "iter": 0}
+{"mode": "check", "dump": {"groups": 64, "steps": 200, "repeat": 5, "h": 0.02, "torque": 1, "seed": 2, "iter": 0}, "params_bitwise_equal": true, "uniform_probes": 352, "uniform_probes_equal": 352, "trajectories": 2048, "action_agreement": 1.0, "trajectories_with_identical_actions": 2048, "max_obs_error_while_actions_agree": 5.677342414855957e-06, "max_return_error": 8.344650268554688e-07, "max_advantage_error": 3.0517578125e-05, "grad_max_abs": 0.003931925632059574, "grad_max_error_over_max_abs": 3.4048868831440455e-07, "own_episodes_grad_max_error_over_max_abs": 9.178390728475253e-07, "gates": {"params_bitwise_equal": true, "uniform_probes_equal": true, "action_agreement >= 0.99": true, "max_obs_error_while_actions_agree < 1e-3": true, "grad on kernel episodes: max error / max abs < 1e-4": true}, "pass": true}
+{"impl": "cuda_fused", "mode": "ttt", "seed": 2, "threshold_return": -0.85, "threshold_success": 0.9, "reached_at_iteration": 56, "iterations_run": 57, "ms_to_threshold": 272.843, "final_return": -0.84918, "final_success": 0.932146}
+{"impl": "torch_eager", "mode": "ttt", "seed": 2, "threshold_return": -0.85, "threshold_success": 0.9, "reached_at_iteration": 56, "iterations_run": 57, "ms_to_threshold": 57725.28489399701, "final_return": -0.8491001129150391, "final_success": 0.9327206015586853, "warm_up_seconds": 1.1238655261695385}
+In file included from /home/vdubrov/.local/share/uv/python/cpython-3.14.7-linux-x86_64-gnu/include/python3.14/Python.h:14,
+                 from /home/vdubrov/.venvs/bsrl-bench/lib/python3.14/site-packages/triton/backends/nvidia/driver.c:9:
+/home/vdubrov/.local/share/uv/python/cpython-3.14.7-linux-x86_64-gnu/include/python3.14/pyconfig.h:2031:9: warning: ‘_POSIX_C_SOURCE’ redefined
+ 2031 | #define _POSIX_C_SOURCE 200809L
+      |         ^~~~~~~~~~~~~~~
+In file included from /usr/include/bits/libc-header-start.h:33,
+                 from /usr/include/stdlib.h:26,
+                 from /home/vdubrov/.venvs/bsrl-bench/lib/python3.14/site-packages/triton/backends/nvidia/include/cuda.h:56,
+                 from /home/vdubrov/.venvs/bsrl-bench/lib/python3.14/site-packages/triton/backends/nvidia/driver.c:1:
+/usr/include/features.h:319:10: note: this is the location of the previous definition
+  319 | # define _POSIX_C_SOURCE        202405L
+      |          ^~~~~~~~~~~~~~~
+{"impl": "torch_compile", "mode": "ttt", "seed": 2, "threshold_return": -0.85, "threshold_success": 0.9, "reached_at_iteration": 55, "iterations_run": 56, "ms_to_threshold": 5261.494559934363, "final_return": -0.8499960899353027, "final_success": 0.9284926652908325, "warm_up_seconds": 12.11169958114624}
+{"impl": "cuda_fused", "mode": "ttt", "seed": 3, "threshold_return": -0.85, "threshold_success": 0.9, "reached_at_iteration": 59, "iterations_run": 60, "ms_to_threshold": 265.658, "final_return": -0.849638, "final_success": 0.933755}
+{"impl": "torch_eager", "mode": "ttt", "seed": 3, "threshold_return": -0.85, "threshold_success": 0.9, "reached_at_iteration": 61, "iterations_run": 62, "ms_to_threshold": 62675.89044896886, "final_return": -0.8486075401306152, "final_success": 0.9347426891326904, "warm_up_seconds": 1.0152068180032074}
+{"impl": "torch_compile", "mode": "ttt", "seed": 3, "threshold_return": -0.85, "threshold_success": 0.9, "reached_at_iteration": 59, "iterations_run": 60, "ms_to_threshold": 5499.924402916804, "final_return": -0.8498985767364502, "final_success": 0.9204503893852234, "warm_up_seconds": 0.09568614000454545}
+{"impl": "cuda_fused", "mode": "ttt", "seed": 4, "threshold_return": -0.85, "threshold_success": 0.9, "reached_at_iteration": 61, "iterations_run": 62, "ms_to_threshold": 274.994, "final_return": -0.849663, "final_success": 0.934398}
+{"impl": "torch_eager", "mode": "ttt", "seed": 4, "threshold_return": -0.85, "threshold_success": 0.9, "reached_at_iteration": 61, "iterations_run": 62, "ms_to_threshold": 62326.91292697564, "final_return": -0.8496081233024597, "final_success": 0.9331112504005432, "warm_up_seconds": 1.0180503749288619}
+{"impl": "torch_compile", "mode": "ttt", "seed": 4, "threshold_return": -0.85, "threshold_success": 0.9, "reached_at_iteration": 61, "iterations_run": 62, "ms_to_threshold": 5736.0450979322195, "final_return": -0.849723756313324, "final_success": 0.9291819930076599, "warm_up_seconds": 0.09384781890548766}
+{"impl": "cuda_fused", "mode": "ttt", "seed": 5, "threshold_return": -0.85, "threshold_success": 0.9, "reached_at_iteration": 54, "iterations_run": 55, "ms_to_threshold": 242.626, "final_return": -0.848539, "final_success": 0.914844}
+{"impl": "torch_eager", "mode": "ttt", "seed": 5, "threshold_return": -0.85, "threshold_success": 0.9, "reached_at_iteration": 55, "iterations_run": 56, "ms_to_threshold": 56510.62785508111, "final_return": -0.8490484356880188, "final_success": 0.906525731086731, "warm_up_seconds": 1.0334059598390013}
+{"impl": "torch_compile", "mode": "ttt", "seed": 5, "threshold_return": -0.85, "threshold_success": 0.9, "reached_at_iteration": 54, "iterations_run": 55, "ms_to_threshold": 5320.979294134304, "final_return": -0.8497039079666138, "final_success": 0.9110294580459595, "warm_up_seconds": 0.10160882212221622}
+{"impl": "cuda_fused", "mode": "ttt", "seed": 6, "threshold_return": -0.85, "threshold_success": 0.9, "reached_at_iteration": 65, "iterations_run": 66, "ms_to_threshold": 317.302, "final_return": -0.848451, "final_success": 0.934352}
+{"impl": "torch_eager", "mode": "ttt", "seed": 6, "threshold_return": -0.85, "threshold_success": 0.9, "reached_at_iteration": 65, "iterations_run": 66, "ms_to_threshold": 66197.54128390923, "final_return": -0.8492202162742615, "final_success": 0.9318934082984924, "warm_up_seconds": 1.019634357187897}
+{"impl": "torch_compile", "mode": "ttt", "seed": 6, "threshold_return": -0.85, "threshold_success": 0.9, "reached_at_iteration": 65, "iterations_run": 66, "ms_to_threshold": 6130.233442177996, "final_return": -0.8487458229064941, "final_success": 0.934489905834198, "warm_up_seconds": 0.09948254213668406}
+{"impl": "cuda_fused", "mode": "throughput", "seed": 2, "iterations": 2250, "seconds": 10.103197, "env_steps": 97920000000, "env_steps_per_second": 9691982000.0, "iteration_ms": 4.49031, "start_unix": 1795833991.856, "end_unix": 1795834001.959, "power": {"samples": 91, "mean_power_instant_w": 527.9615384615386, "mean_power_draw_w": 525.4661538461538, "min_power_instant_w": 511.7, "max_power_instant_w": 534.29}}
+{"impl": "torch_eager", "mode": "throughput", "seed": 2, "iterations": 10, "seconds": 10.075097162974998, "env_steps": 435200000, "env_steps_per_second": 43195613.19957466, "iteration_ms": 1007.5097162974998, "rollout_ms": 936.9000769220293, "update_ms": 70.60963937547058, "start_unix": 1795834004.600812, "end_unix": 1795834014.6759102, "warm_up_seconds": 1.007825983921066, "max_memory_allocated_bytes": 4904328192, "power": {"samples": 91, "mean_power_instant_w": 140.51582417582415, "mean_power_draw_w": 150.28285714285713, "min_power_instant_w": 138.9, "max_power_instant_w": 142.39}}
+{"impl": "torch_compile", "mode": "throughput", "seed": 2, "iterations": 99, "seconds": 10.023361511994153, "env_steps": 4308480000, "env_steps_per_second": 429843819.8447085, "iteration_ms": 101.24607587872882, "rollout_ms": 29.139926266677755, "update_ms": 72.10614961205107, "start_unix": 1795834016.3244946, "end_unix": 1795834026.3478572, "warm_up_seconds": 0.09704661392606795, "max_memory_allocated_bytes": 4904328192, "power": {"samples": 90, "mean_power_instant_w": 248.74266666666668, "mean_power_draw_w": 249.47400000000005, "min_power_instant_w": 183.33, "max_power_instant_w": 284.45}}
+{"mode": "idle_after", "cooldown_seconds": 17.40405035018921, "samples": 50, "mean_power_instant_w": 69.2332, "mean_power_draw_w": 68.2138, "min_power_instant_w": 60.12, "max_power_instant_w": 76.56, "limit_w": 90.0, "heavy_processes": [], "ok": true}
+{
+  "gpu_idle_ok": true,
+  "check_pass": true,
+  "idle_power_instant_w": 74.9164,
+  "idle_after_power_instant_w": 69.2332,
+  "throughput": {
+    "cuda_fused": {
+      "iterations": 2250,
+      "seconds": 10.103197,
+      "env_steps_per_second": 9691982000.0,
+      "iteration_ms": 4.49031,
+      "mean_power_instant_w": 527.9615384615386,
+      "mean_power_draw_w": 525.4661538461538,
+      "env_steps_per_joule": 18357363.735703353,
+      "env_steps_per_joule_above_idle": 21392972.08422159
+    },
+    "torch_eager": {
+      "iterations": 10,
+      "seconds": 10.075097162974998,
+      "env_steps_per_second": 43195613.19957466,
+      "iteration_ms": 1007.5097162974998,
+      "mean_power_instant_w": 140.51582417582415,
+      "mean_power_draw_w": 150.28285714285713,
+      "env_steps_per_joule": 307407.4642691132,
+      "env_steps_per_joule_above_idle": 658475.4933793133
+    },
+    "torch_compile": {
+      "iterations": 99,
+      "seconds": 10.023361511994153,
+      "env_steps_per_second": 429843819.8447085,
+      "iteration_ms": 101.24607587872882,
+      "mean_power_instant_w": 248.74266666666668,
+      "mean_power_draw_w": 249.47400000000005,
+      "env_steps_per_joule": 1728066.3008277973,
+      "env_steps_per_joule_above_idle": 2472835.826756764
+    }
+  },
+  "ttt": {
+    "cuda_fused": {
+      "seeds": [
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "reached": [
+        56,
+        59,
+        61,
+        54,
+        65
+      ],
+      "ms": [
+        272.843,
+        265.658,
+        274.994,
+        242.626,
+        317.302
+      ],
+      "median_ms": 272.843
+    },
+    "torch_eager": {
+      "seeds": [
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "reached": [
+        56,
+        61,
+        61,
+        55,
+        65
+      ],
+      "ms": [
+        57725.28489399701,
+        62675.89044896886,
+        62326.91292697564,
+        56510.62785508111,
+        66197.54128390923
+      ],
+      "median_ms": 62326.91292697564
+    },
+    "torch_compile": {
+      "seeds": [
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "reached": [
+        55,
+        59,
+        61,
+        54,
+        65
+      ],
+      "ms": [
+        5261.494559934363,
+        5499.924402916804,
+        5736.0450979322195,
+        5320.979294134304,
+        6130.233442177996
+      ],
+      "median_ms": 5499.924402916804
+    }
+  }
+}
