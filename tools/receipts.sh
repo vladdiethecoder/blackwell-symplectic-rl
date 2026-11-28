@@ -84,6 +84,21 @@ PY
 	} >"$out/lean.txt"
 )
 
+# Stage 3: the comparison with PyTorch and the Nsight Compute receipts. They
+# run before the mutation checks: a mutation rebuilds the binaries. The
+# torch.compile caches start empty, so the recorded compile time is a cold
+# compile. The GPU also drives the desktop; bench_env.json lists the other
+# GPU processes.
+cubins() { find "$CARGO_TARGET_DIR/release/build" -name '*.cubin' -exec sha256sum {} + | sed "s|$CARGO_TARGET_DIR/||" | LC_ALL=C sort; }
+cubins >"$out/cubins.sha256"
+env -u PYTHONPATH -u PYTHONHOME TORCHINDUCTOR_CACHE_DIR="$work/inductor" TRITON_CACHE_DIR="$work/triton" \
+	"$py" benches/vs_pytorch.py all "$out/bench" --bench "$CARGO_TARGET_DIR/release/bsrl-bench" \
+	>"$out/bench.log" 2>&1 || { echo "benchmark failed; see $out/bench.log"; exit 1; }
+python3 -c "import json,sys; s=json.load(open('$out/bench/summary.json')); sys.exit(0 if s['check_pass'] else 1)" ||
+	{ echo "the PyTorch equivalence check failed"; exit 1; }
+benches/ncu.sh "$CARGO_TARGET_DIR/release/bsrl" "$out/ncu" >/dev/null
+cubins | cmp -s - "$out/cubins.sha256" || { echo "the cubins changed during the measurements"; exit 1; }
+
 # Mutation 1 (Lean): a wrong sign in the end-momentum equation of SVStep.
 # The proof of sv_reversible must fail.
 cp -r lean "$work/lean-mutant"
@@ -114,6 +129,7 @@ sed -i 's/constexpr int kNewtonIters = 3;/constexpr int kNewtonIters = 0;/' cuda
 	fi
 } >"$out/mutation_cuda.txt"
 git checkout --quiet -- cuda/symplectic_env.cuh
+cargo build --release --quiet
 
 # Mutation 3 (CUDA): no tanh derivative (1 - h1^2) in the layer-1 backward
 # pass of the GRPO kernel. The GPU-against-CPU gradient test must fail.
@@ -129,17 +145,9 @@ sed -i 's/sb\[lane\]\[i\] = s \* (1.f - h1\[i\] \* h1\[i\]);/sb[lane][i] = s;/' 
 	fi
 } >"$out/mutation_grpo.txt"
 git checkout --quiet -- cuda/fused_rollout_grpo.cu
-
-# Stage 3: the comparison with PyTorch and the Nsight Compute receipts. The
-# torch.compile caches start empty, so the recorded compile time is a cold
-# compile. The GPU also drives the desktop; bench_env.json lists the other
-# GPU processes.
-env -u PYTHONPATH -u PYTHONHOME TORCHINDUCTOR_CACHE_DIR="$work/inductor" TRITON_CACHE_DIR="$work/triton" \
-	"$py" benches/vs_pytorch.py all "$out/bench" --bench "$CARGO_TARGET_DIR/release/bsrl-bench" \
-	>"$out/bench.log" 2>&1 || { echo "benchmark failed; see $out/bench.log"; exit 1; }
-python3 -c "import json,sys; s=json.load(open('$out/bench/summary.json')); sys.exit(0 if s['check_pass'] else 1)" ||
-	{ echo "the PyTorch equivalence check failed"; exit 1; }
-benches/ncu.sh "$CARGO_TARGET_DIR/release/bsrl" "$out/ncu" >/dev/null
+cargo build --release --quiet
+# The restored build must give the measured cubins again.
+cubins | cmp -s - "$out/cubins.sha256" || { echo "the restored cubins differ from the measured cubins"; exit 1; }
 
 cd "$out"
 find . -type f ! -name SHA256SUMS | sed 's|^\./||' | LC_ALL=C sort | xargs sha256sum >SHA256SUMS
