@@ -1,0 +1,7 @@
+mutation: SVStep end momentum z'.p1 = m1 - k * ... -> m1 + k * ...
+80:  z'.p1 = m1 + k * g.hq1 z'.q1 z'.q2 m1 m2 ∧
+RESULT: build failed as required
+error: Symplectic.lean:88:12: `grind` failed
+error: Symplectic.lean:88:52: `grind` failed
+error: Symplectic.lean:121:80: `grind` failed
+error: build failed

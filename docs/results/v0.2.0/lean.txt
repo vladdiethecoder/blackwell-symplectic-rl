@@ -1,0 +1,23 @@
+$ lake build
+✔ [2/4] Built Symplectic (586ms)
+Build completed successfully (4 jobs).
+$ lake env lean PrintAxioms.lean
+'Symplectic.sv_reversible' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Symplectic.kdk_solves' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Symplectic.kdk_reversible' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Symplectic.omega_defect' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Symplectic.sv_symplectic' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Symplectic.verlet_modEnergy_iter' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Symplectic.verlet_energy_iter' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Symplectic.euler_energy_iter' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Symplectic.verlet_1000' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Symplectic.euler_1000' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Symplectic.euler_1000_factor' does not depend on any axioms
+@sv_reversible : ∀ {R : Type} [inst : Lean.Grind.CommRing R] (g : Grad R) (k : R) (z z' : Pt R) (m1 m2 : R),
+  SVStep g k z z' m1 m2 → SVStep g (-k) z' z m1 m2
+@sv_symplectic : ∀ {R : Type} [inst : Lean.Grind.CommRing R] (k : R) (h0 h1 : Hess R) (t u : Tan R),
+  TanStep k h0 h1 t → TanStep k h0 h1 u → omegaOut t u = omegaIn t u
+[1000000, 999917, 999942, 999992, 999902, 999970, 999971, 999901, 999991, 999943, 999916]
+[1000000, 1040802, 1083269, 1127469, 1173473, 1221353, 1271188, 1323055, 1377039, 1433226, 1491705]
+$ grep -nE 'sorry|admit|^axiom' Symplectic.lean
+(no matches)

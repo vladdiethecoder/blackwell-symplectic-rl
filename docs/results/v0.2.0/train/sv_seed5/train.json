@@ -1,0 +1,23 @@
+{
+  "device": "NVIDIA GeForce RTX 5090",
+  "method": "stormer_verlet",
+  "iterations": 300,
+  "groups": 1360,
+  "trajectories_per_iteration": 43520,
+  "control_steps": 200,
+  "repeat": 5,
+  "h": 0.02,
+  "torque": 1,
+  "lr": 0.01,
+  "wd": 0.0001,
+  "seed": 5,
+  "seconds": 1.325,
+  "physics_steps_per_second": 9.8565e9,
+  "window": 30,
+  "first_window": {"mean_return": -1.653288e0, "success": 1.671615e-1, "mean_max_energy_err": 1.148440e-2, "max_energy_err": 5.066875e-2, "replay_mismatch": 0.000000e0, "entropy": 6.599719e-1, "grad_norm": 1.371444e-2, "group_std": 7.471250e-2},
+  "last_window": {"mean_return": -8.127799e-1, "success": 9.615250e-1, "mean_max_energy_err": 6.651883e-2, "max_energy_err": 2.731768e-1, "replay_mismatch": 0.000000e0, "entropy": 1.411594e-2, "grad_norm": 3.812365e-2, "group_std": 5.661180e-2},
+  "evaluation": {
+    "stormer_verlet": {"mean_return": -8.079134e-1, "success": 9.636857e-1, "mean_max_energy_err": 6.807524e-2, "max_energy_err": 2.734016e-1, "replay_mismatch": 0.000000e0, "entropy": 1.277571e-2, "grad_norm": 6.731454e-3, "group_std": 5.326778e-2},
+    "euler": {"mean_return": -5.782472e-1, "success": 9.968451e-1, "mean_max_energy_err": 2.255486e1, "max_energy_err": 5.039230e1, "replay_mismatch": 0.000000e0, "entropy": 1.076059e-2, "grad_norm": 1.893465e-2, "group_std": 5.991483e-2}
+  }
+}
