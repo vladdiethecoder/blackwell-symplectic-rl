@@ -11,7 +11,7 @@ each release. Later stages add a baseline comparison (v0.3.0) and a web page
 | Stage | Version | State |
 |---|---|---|
 | 1. Physics kernel and Lean proof | v0.1.0 | Done. Receipts in `docs/results/v0.1.0/`. |
-| 2. Fused rollout and GRPO kernel | v0.2.0 | Done on branch `stage2-grpo` (not merged, not tagged). Receipts in `docs/results/v0.2.0/`. |
+| 2. Fused rollout and GRPO kernel | v0.2.0 | Done. Receipts in `docs/results/v0.2.0/`. |
 | 3. Nsight Compute and baseline comparison | v0.3.0 | Not started. |
 | 4. Web page | v0.4.0 | Not started. |
 
@@ -263,3 +263,7 @@ To make the receipts for a commit from a clean clone:
 - ptxas reports a stack frame of 32 bytes (f32) and 40 bytes (f64) for each
   kernel and no spills. The stack frame is for the slow path of the `sin` and
   `cos` argument reduction, which runs only for very large angles.
+
+## License
+
+MIT. See `LICENSE`.

@@ -2,7 +2,7 @@
 
 ## v0.2.0: fused GRPO kernel
 
-Code commit: `3c84092` on branch `stage2-grpo`. The receipts in
+Code commit: `3c84092` (merged in pull request #1). The receipts in
 `docs/results/v0.2.0/` come from a clean clone of that commit
 (`tools/receipts.sh 3c84092`).
 
@@ -31,6 +31,12 @@ Code commit: `3c84092` on branch `stage2-grpo`. The receipts in
 
 - The core (`cuda/` and `src/`) has 2066 lines, or 1699 lines without blank
   lines and comment lines. The plan gave 1,500 to 2,000 lines.
+
+### License
+
+- `LICENSE`: MIT. The `v0.2.0` tag is on the commit that adds it. That commit
+  also adds `license = "MIT"` to `Cargo.toml` and changes nothing else in the
+  code.
 
 ### Changes to the plan
 
