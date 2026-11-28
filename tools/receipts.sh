@@ -115,8 +115,19 @@ sed -i "0,/z'.p1 = m1 - k \* g.hq1/s//z'.p1 = m1 + k * g.hq1/" "$work/lean-mutan
 	fi
 } >"$out/mutation_lean.txt"
 
+# The CUDA mutations save the source with cp -p and restore it the same way:
+# with -lineinfo, nvcc writes the modification time of each source file into
+# the cubin. touch build.rs makes cargo run nvcc again on the restored file.
+restore() {
+	cp -p "$work/orig" "$1"
+	touch build.rs
+	cargo build --release --quiet
+	git diff --quiet || { echo "the restore left a change in the tree"; exit 1; }
+}
+
 # Mutation 2 (CUDA): no Newton steps for q2'. The kernel then does not solve
 # the relation, and the GPU-against-CPU test must fail.
+cp -p cuda/symplectic_env.cuh "$work/orig"
 sed -i 's/constexpr int kNewtonIters = 3;/constexpr int kNewtonIters = 0;/' cuda/symplectic_env.cuh
 {
 	echo "mutation: cuda/symplectic_env.cuh kNewtonIters = 3 -> 0 (CPU reference unchanged)"
@@ -128,11 +139,11 @@ sed -i 's/constexpr int kNewtonIters = 3;/constexpr int kNewtonIters = 0;/' cuda
 		grep -E 'max \|GPU|panicked' "$work/cuda-mutant.log" | head -6
 	fi
 } >"$out/mutation_cuda.txt"
-git checkout --quiet -- cuda/symplectic_env.cuh
-cargo build --release --quiet
+restore cuda/symplectic_env.cuh
 
 # Mutation 3 (CUDA): no tanh derivative (1 - h1^2) in the layer-1 backward
 # pass of the GRPO kernel. The GPU-against-CPU gradient test must fail.
+cp -p cuda/fused_rollout_grpo.cu "$work/orig"
 sed -i 's/sb\[lane\]\[i\] = s \* (1.f - h1\[i\] \* h1\[i\]);/sb[lane][i] = s;/' cuda/fused_rollout_grpo.cu
 {
 	echo "mutation: cuda/fused_rollout_grpo.cu dz1 = (W2 dz2) * (1 - h1^2) -> W2 dz2 (CPU reference unchanged)"
@@ -144,8 +155,7 @@ sed -i 's/sb\[lane\]\[i\] = s \* (1.f - h1\[i\] \* h1\[i\]);/sb[lane][i] = s;/' 
 		grep -E 'advantages:|panicked' "$work/grpo-mutant.log" | head -6
 	fi
 } >"$out/mutation_grpo.txt"
-git checkout --quiet -- cuda/fused_rollout_grpo.cu
-cargo build --release --quiet
+restore cuda/fused_rollout_grpo.cu
 # The restored build must give the measured cubins again.
 cubins | cmp -s - "$out/cubins.sha256" || { echo "the restored cubins differ from the measured cubins"; exit 1; }
 
