@@ -137,6 +137,7 @@ pub fn run<T: Real>(
     // SAFETY: the argument list matches the kernel signature in env_kernels.cu,
     // and every pointer refers to a value that lives until the call returns.
     unsafe { gpu.launch(&name, grid, block, &mut args)? };
+    gpu.sync()?;
     let seconds = t.elapsed().as_secs_f64();
     Ok(Rollout {
         end: d_end.to_vec()?,

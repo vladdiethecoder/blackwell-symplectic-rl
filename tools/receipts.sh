@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Receipts for one commit, from a clean clone: environment, build with the
-# ptxas report, tests with their measured values, the drift summary, the Lean
-# build with axioms, two mutation checks, and SHA256SUMS.
+# ptxas reports, tests with their measured values, the drift summary, GRPO
+# training with both integrators on held-out seeds and the cross-evaluation,
+# the Lean build with axioms, three mutation checks, and SHA256SUMS.
 #
 # Usage: tools/receipts.sh [COMMIT] [OUT_DIR]
 #   COMMIT   default HEAD
@@ -37,6 +38,30 @@ cargo build --release 2>&1 | tee "$out/build.log"
 "$CARGO_TARGET_DIR/release/bsrl" info >"$out/info.txt"
 cargo test --release -- --nocapture --test-threads=1 2>&1 | tee "$out/test.log"
 "$CARGO_TARGET_DIR/release/bsrl" drift --out "$out" >/dev/null
+
+# GRPO: 300 iterations with each integrator on seeds 2 to 6. Seed 1 was the
+# pilot that chose the learning rate, so it is not in the table. Each run
+# then evaluates its weights with both integrators (10 launches, no update).
+for seed in 2 3 4 5 6; do
+	for m in sv euler; do
+		"$CARGO_TARGET_DIR/release/bsrl" train --iters 300 --method "$m" --seed "$seed" \
+			--out "$out/train/${m}_seed$seed" >/dev/null
+	done
+done
+python3 - "$out" <<'PY'
+import json, sys
+out = sys.argv[1]
+rows = ["trained_with,seed,train_return_last30,eval_sv_return,eval_sv_success,eval_sv_energy_err,eval_euler_return,eval_euler_success,eval_euler_energy_err,seconds"]
+for m in ["sv", "euler"]:
+    for seed in [2, 3, 4, 5, 6]:
+        d = json.load(open(f"{out}/train/{m}_seed{seed}/train.json"))
+        e = d["evaluation"]
+        sv, eu = e["stormer_verlet"], e["euler"]
+        rows.append(",".join(str(v) for v in [d["method"], seed, d["last_window"]["mean_return"],
+            sv["mean_return"], sv["success"], sv["mean_max_energy_err"],
+            eu["mean_return"], eu["success"], eu["mean_max_energy_err"], d["seconds"]]))
+open(f"{out}/cross_eval.csv", "w").write("\n".join(rows) + "\n")
+PY
 
 (
 	cd lean
@@ -81,6 +106,21 @@ sed -i 's/constexpr int kNewtonIters = 3;/constexpr int kNewtonIters = 0;/' cuda
 } >"$out/mutation_cuda.txt"
 git checkout --quiet -- cuda/symplectic_env.cuh
 
+# Mutation 3 (CUDA): no tanh derivative (1 - h1^2) in the layer-1 backward
+# pass of the GRPO kernel. The GPU-against-CPU gradient test must fail.
+sed -i 's/sb\[lane\]\[i\] = s \* (1.f - h1\[i\] \* h1\[i\]);/sb[lane][i] = s;/' cuda/fused_rollout_grpo.cu
+{
+	echo "mutation: cuda/fused_rollout_grpo.cu dz1 = (W2 dz2) * (1 - h1^2) -> W2 dz2 (CPU reference unchanged)"
+	grep -n 'sb\[lane\]\[i\] = s;' cuda/fused_rollout_grpo.cu
+	if cargo test --release --test stage2 gpu_gradient_matches_cpu_f64_on_the_same_episodes -- --nocapture >"$work/grpo-mutant.log" 2>&1; then
+		echo "RESULT: test passed (the mutation was NOT detected)"
+	else
+		echo "RESULT: test failed as required"
+		grep -E 'advantages:|panicked' "$work/grpo-mutant.log" | head -6
+	fi
+} >"$out/mutation_grpo.txt"
+git checkout --quiet -- cuda/fused_rollout_grpo.cu
+
 cd "$out"
-sha256sum $(ls | grep -v '^SHA256SUMS$' | sort) >SHA256SUMS
+find . -type f ! -name SHA256SUMS | sed 's|^\./||' | LC_ALL=C sort | xargs sha256sum >SHA256SUMS
 echo "receipts for $rev in $out"
