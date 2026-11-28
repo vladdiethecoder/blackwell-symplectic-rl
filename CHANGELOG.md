@@ -44,6 +44,12 @@ script stopped each time, and no result of these runs is in the repository.
   power is 90 W or more, or if another process holds more than 1 GiB of GPU
   memory.
 
+- The first run with this check stopped at the check after the
+  measurements: 100 W with no other process. The memory clock was still at
+  its maximum (13801 MHz) after the PyTorch load. The check now waits until
+  the memory clock is below 2000 MHz (16 s after the PyTorch load, at most
+  60 s), and then measures.
+
 ## v0.2.0: fused GRPO kernel
 
 Code commit: `3c84092` (merged in pull request #1). The receipts in

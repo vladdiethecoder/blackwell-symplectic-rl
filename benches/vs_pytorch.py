@@ -61,6 +61,10 @@ THRESHOLD = dict(ret=-0.85, success=0.9)
 # its processes hold 641 MiB or less of GPU memory.
 IDLE_LIMIT_W = 90.0
 OTHER_PROCESS_LIMIT_MIB = 1024
+# After a load the driver keeps the memory clock at its maximum (13801 MHz)
+# for some seconds. The idle check waits until it is below this value.
+IDLE_MEM_CLOCK_MHZ = 2000
+COOLDOWN_TIMEOUT_S = 60
 
 MASK64 = (1 << 64) - 1
 
@@ -453,9 +457,24 @@ def gpu_processes():
     return rows
 
 
+def wait_for_idle_clocks():
+    """Seconds until the memory clock is below IDLE_MEM_CLOCK_MHZ, or None."""
+    torch.cuda.empty_cache()
+    t0 = time.time()
+    while time.time() - t0 < COOLDOWN_TIMEOUT_S:
+        out = subprocess.run(["nvidia-smi", "--query-gpu=clocks.mem", "--format=csv,noheader,nounits"],
+                             capture_output=True, text=True).stdout.strip()
+        if float(out.splitlines()[0]) < IDLE_MEM_CLOCK_MHZ:
+            return time.time() - t0
+        time.sleep(1.0)
+    return None
+
+
 def idle_check(out_dir, name, record):
-    """Six seconds of power samples with no workload of this benchmark, and
-    the other GPU processes. Returns (ok, record)."""
+    """The wait for idle clocks, then six seconds of power samples with no
+    workload of this benchmark, and the other GPU processes. Returns
+    (ok, record)."""
+    cooldown = wait_for_idle_clocks()
     s = PowerSampler()
     t0 = time.time()
     time.sleep(6.0)
@@ -466,8 +485,9 @@ def idle_check(out_dir, name, record):
     p = power_summary(rows, t0 + 1.0, time.time()) or {}
     procs = gpu_processes()
     heavy = [r for r in procs if r["used_memory_mib"] > OTHER_PROCESS_LIMIT_MIB and r["pid"] != os.getpid()]
-    ok = bool(p) and p["mean_power_instant_w"] < IDLE_LIMIT_W and not heavy
-    return ok, record({"mode": name, **p, "limit_w": IDLE_LIMIT_W, "heavy_processes": heavy, "ok": ok})
+    ok = cooldown is not None and bool(p) and p["mean_power_instant_w"] < IDLE_LIMIT_W and not heavy
+    return ok, record({"mode": name, "cooldown_seconds": cooldown, **p, "limit_w": IDLE_LIMIT_W,
+                       "heavy_processes": heavy, "ok": ok})
 
 
 def run_json(cmd):
