@@ -33,7 +33,10 @@
 
 #include "symplectic_env.cuh"
 
-namespace {
+// A named namespace: nvcc gives an anonymous namespace a random internal
+// name, which -lineinfo writes into the cubin, so the cubin would differ
+// between two builds of the same source.
+namespace bsrl_grpo {
 
 constexpr int kIn = 6, kHid = 32, kAct = 3;
 constexpr int kW1 = 0;
@@ -400,11 +403,11 @@ __device__ void grpo(const Args& g) {
     if (threadIdx.x == 0) *g.counter = 0u;
 }
 
-}  // namespace
+}  // namespace bsrl_grpo
 
 // stats per iteration: 0 mean return (mean tip height), 1 fraction of
 // trajectories with tip height > 1 at a control step, 2 mean and 3 max over
 // trajectories of max_t |H - H0 - W|, 4 replay mismatches (must be 0), 5 mean
 // policy entropy (nats), 6 gradient L2 norm, 7 mean group std of the return.
-extern "C" __global__ void __launch_bounds__(kThreads) grpo_sv(Args g) { grpo<bsrl::kStormerVerlet>(g); }
-extern "C" __global__ void __launch_bounds__(kThreads) grpo_euler(Args g) { grpo<bsrl::kEuler>(g); }
+extern "C" __global__ void __launch_bounds__(bsrl_grpo::kThreads) grpo_sv(bsrl_grpo::Args g) { bsrl_grpo::grpo<bsrl::kStormerVerlet>(g); }
+extern "C" __global__ void __launch_bounds__(bsrl_grpo::kThreads) grpo_euler(bsrl_grpo::Args g) { bsrl_grpo::grpo<bsrl::kEuler>(g); }
