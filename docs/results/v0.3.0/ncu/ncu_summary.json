@@ -1,0 +1,108 @@
+{
+  "gpu__time_duration.sum": {
+    "value": "4.462752",
+    "unit": "ms"
+  },
+  "sm__throughput.avg.pct_of_peak_sustained_elapsed": {
+    "value": "53.297770",
+    "unit": "%"
+  },
+  "gpu__compute_memory_throughput.avg.pct_of_peak_sustained_elapsed": {
+    "value": "53.297770",
+    "unit": "%"
+  },
+  "gpu__dram_throughput.avg.pct_of_peak_sustained_elapsed": {
+    "value": "0.110858",
+    "unit": "%"
+  },
+  "sm__warps_active.avg.pct_of_peak_sustained_active": {
+    "value": "16.522114",
+    "unit": "%"
+  },
+  "sm__maximum_warps_per_active_cycle_pct": {
+    "value": "16.666667",
+    "unit": "%"
+  },
+  "launch__registers_per_thread": {
+    "value": "203",
+    "unit": "register/thread"
+  },
+  "launch__shared_mem_per_block_static": {
+    "value": "44.049000",
+    "unit": "Kbyte/block"
+  },
+  "launch__grid_size": {
+    "value": "340",
+    "unit": ""
+  },
+  "launch__block_size": {
+    "value": "128",
+    "unit": ""
+  },
+  "launch__occupancy_limit_registers": {
+    "value": "2.000000",
+    "unit": "block"
+  },
+  "launch__occupancy_limit_shared_mem": {
+    "value": "2.000000",
+    "unit": "block"
+  },
+  "launch__occupancy_limit_warps": {
+    "value": "12.000000",
+    "unit": "block"
+  },
+  "launch__occupancy_limit_blocks": {
+    "value": "24.000000",
+    "unit": "block"
+  },
+  "sm__inst_executed_pipe_fma.avg.pct_of_peak_sustained_active": {
+    "value": "36.401636",
+    "unit": "%"
+  },
+  "sm__pipe_fma_cycles_active.avg.pct_of_peak_sustained_active": {
+    "value": "37.811097",
+    "unit": "%"
+  },
+  "sm__pipe_alu_cycles_active.avg.pct_of_peak_sustained_active": {
+    "value": "6.336056",
+    "unit": "%"
+  },
+  "sm__pipe_xu_cycles_active.avg.pct_of_peak_sustained_active": {
+    "value": null,
+    "unit": null
+  },
+  "l1tex__data_pipe_lsu_wavefronts_mem_shared.sum.pct_of_peak_sustained_elapsed": {
+    "value": "41.151464",
+    "unit": "%"
+  },
+  "smsp__issue_active.avg.pct_of_peak_sustained_active": {
+    "value": "55.064483",
+    "unit": "%"
+  },
+  "sm__cycles_elapsed.avg.per_second": {
+    "value": "2.537280",
+    "unit": "Ghz"
+  },
+  "warp_stalls_per_issue_active": {
+    "selected": 1.0,
+    "wait": 0.977945,
+    "short_scoreboard": 0.545958,
+    "not_selected": 0.348826,
+    "no_instruction": 0.254345,
+    "mio_throttle": 0.202276,
+    "branch_resolving": 0.176208,
+    "dispatch_stall": 0.077142,
+    "math_pipe_throttle": 0.014405,
+    "long_scoreboard": 0.003545,
+    "barrier": 0.002348,
+    "membar": 0.000189,
+    "drain": 1e-06,
+    "misc": 1e-06,
+    "lg_throttle": 0.0,
+    "sleeping": 0.0,
+    "tex_throttle": 0.0
+  },
+  "missing": [
+    "sm__pipe_xu_cycles_active.avg.pct_of_peak_sustained_active"
+  ]
+}

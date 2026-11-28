@@ -1,0 +1,46 @@
+device: NVIDIA GeForce RTX 5090
+compute capability: 12.0
+multiprocessors: 170
+cubin bytes: 413488
+--- ptxas report: cuda/env_kernels.cu ---
+$ /usr/local/cuda/bin/nvcc -ccbin g++-15 -cubin -arch=sm_120a -O3 -std=c++17 -lineinfo -Xptxas -v -o /run/media/vdubrov/NVMe-Storage/.tmp/bsrl-receipts.pLoUKW/target/release/build/blackwell-symplectic-rl-de0cd22294956616/out/env_kernels.cubin cuda/env_kernels.cu
+# Build cuda_13.1.r13.1/compiler.37061995_0
+ptxas info    : 168 bytes gmem
+ptxas info    : Compiling entry function 'rollout_euler_f64' for 'sm_120a'
+ptxas info    : Function properties for rollout_euler_f64
+    40 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 46 registers, used 0 barriers, 40 bytes cumulative stack size
+ptxas info    : Compile time = 29.418 ms
+ptxas info    : Function properties for __internal_trig_reduction_slowpathd
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Compiling entry function 'rollout_sv_f64' for 'sm_120a'
+ptxas info    : Function properties for rollout_sv_f64
+    40 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 56 registers, used 0 barriers, 40 bytes cumulative stack size
+ptxas info    : Compile time = 42.544 ms
+ptxas info    : Function properties for __internal_trig_reduction_slowpathd
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Compiling entry function 'rollout_euler_f32' for 'sm_120a'
+ptxas info    : Function properties for rollout_euler_f32
+    32 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 33 registers, used 0 barriers, 32 bytes cumulative stack size
+ptxas info    : Compile time = 25.098 ms
+ptxas info    : Compiling entry function 'rollout_sv_f32' for 'sm_120a'
+ptxas info    : Function properties for rollout_sv_f32
+    32 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 40 registers, used 0 barriers, 32 bytes cumulative stack size
+ptxas info    : Compile time = 47.443 ms
+--- ptxas report: cuda/fused_rollout_grpo.cu ---
+$ /usr/local/cuda/bin/nvcc -ccbin g++-15 -cubin -arch=sm_120a -O3 -std=c++17 -lineinfo -Xptxas -v -o /run/media/vdubrov/NVMe-Storage/.tmp/bsrl-receipts.pLoUKW/target/release/build/blackwell-symplectic-rl-de0cd22294956616/out/fused_rollout_grpo.cubin cuda/fused_rollout_grpo.cu
+# Build cuda_13.1.r13.1/compiler.37061995_0
+ptxas info    : 24 bytes gmem
+ptxas info    : Compiling entry function 'grpo_euler' for 'sm_120a'
+ptxas info    : Function properties for grpo_euler
+    32 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 203 registers, used 1 barriers, 32 bytes cumulative stack size, 44049 bytes smem
+ptxas info    : Compile time = 307.315 ms
+ptxas info    : Compiling entry function 'grpo_sv' for 'sm_120a'
+ptxas info    : Function properties for grpo_sv
+    32 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 203 registers, used 1 barriers, 32 bytes cumulative stack size, 44049 bytes smem
+ptxas info    : Compile time = 318.146 ms

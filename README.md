@@ -2,17 +2,17 @@
 
 Acrobot physics in CUDA for consumer Blackwell (`sm_120a`, RTX 5090), with a
 symplectic and a non-symplectic integrator, a core Lean 4 proof of the
-integrator properties, GRPO training in one fused kernel, and receipts for
-each release. Later stages add a baseline comparison (v0.3.0) and a web page
-(v0.4.0).
+integrator properties, GRPO training in one fused kernel, a comparison with
+PyTorch that uses the same math, and receipts for each release. A later stage
+adds a web page (v0.4.0).
 
 ## Status
 
 | Stage | Version | State |
 |---|---|---|
-| 1. Physics kernel and Lean proof | v0.1.0 | Done. Receipts in `docs/results/v0.1.0/`. |
-| 2. Fused rollout and GRPO kernel | v0.2.0 | Done. Receipts in `docs/results/v0.2.0/`. |
-| 3. Nsight Compute and baseline comparison | v0.3.0 | Not started. |
+| 1. Physics kernel and Lean proof | v0.1.0 | Done, with receipts in `docs/results/v0.1.0/`. |
+| 2. Fused rollout and GRPO kernel | v0.2.0 | Done, with receipts in `docs/results/v0.2.0/`. |
+| 3. Nsight Compute and baseline comparison | v0.3.0 | Done on branch `stage3-bench` (not merged, not tagged). Receipts in `docs/results/v0.3.0/`. |
 | 4. Web page | v0.4.0 | Not started. |
 
 ## Layout
@@ -29,6 +29,9 @@ each release. Later stages add a baseline comparison (v0.3.0) and a web page
 | `src/rollout.rs`, `src/grpo.rs`, `src/main.rs` | The host side of the kernels and the `bsrl` command line. |
 | `tests/stage1.rs`, `tests/stage2.rs` | The v0.1.0 and v0.2.0 checks. |
 | `lean/Symplectic.lean` | The proofs (core Lean 4.36.0, no Mathlib). |
+| `benches/vs_pytorch.py` | The PyTorch baseline with the same math, and the benchmark protocol. |
+| `benches/bsrl_bench.rs` | The `bsrl-bench` binary: the CUDA side of the benchmark protocol. |
+| `benches/ncu.sh` | The Nsight Compute receipts. |
 | `tools/receipts.sh` | Receipts for one commit, from a clean clone. |
 
 ## The integrator
@@ -209,6 +212,111 @@ The energy-balance error is the mean over trajectories of the largest
 
 - The kernel uses f32 FMA instructions, not tensor cores.
 
+## Results of v0.3.0: the fused kernel against PyTorch
+
+Source: `docs/results/v0.3.0/`, from a clean clone of `242e30c`. RTX 5090,
+driver 615.78.08, torch 2.14.1+cu130, Triton 3.8.0. An environment step is
+one physics step of 0.02 s for one trajectory. One training iteration has
+43,520 trajectories × 1000 physics steps, the policy evaluations every 5
+physics steps, the gradient and the AdamW update.
+
+### The baseline uses the same math
+
+`benches/vs_pytorch.py` implements the same Störmer–Verlet step (closed-form
+`m2`, 3 Newton steps), the same policy, the same GRPO groups of 32 and the
+same AdamW update in vectorized PyTorch. It uses the same start weights and
+the same counter-based random numbers, so both implementations sample the
+same actions. The baseline stores the episodes, and then computes the loss of
+all steps in one batched autograd pass. It does not compute the two
+diagnostics of the kernel (energy-balance error and entropy), which favours
+the baseline.
+
+The equivalence check compares one PyTorch iteration with a kernel launch
+(seed 2, 64 groups, 200 control steps):
+
+| Check | Result | Limit |
+|---|---|---|
+| Start weights | bitwise equal | bitwise equal |
+| Random numbers, 352 samples | all equal | all equal |
+| Actions, 2048 trajectories × 200 steps | 100 % equal | 99 % or more |
+| Observations | max error 5.7e-6 | 1e-3 |
+| PyTorch gradient on the kernel episodes | max error / max abs gradient 3.4e-7 | 1e-4 |
+| PyTorch gradient on its own episodes | 9.2e-7 | not a gate |
+
+### Throughput, energy and time to threshold
+
+The throughput runs last 10 s after one warm-up iteration. nvidia-smi
+samples the board power every 100 ms. On this driver `power.draw` is a 1 s
+average, so the energy uses `power.draw.instant`. The receipts record both.
+The GPU also drives the desktop: the idle power was 74.9 W before the runs
+and 69.2 W after them. No other process held more than 1 GiB of GPU memory.
+
+| Implementation | Environment steps/s | ms per iteration | Board power | Steps/J | Steps/J above idle |
+|---|---|---|---|---|---|
+| Fused CUDA kernel | 9.69e9 | 4.49 | 528 W | 1.84e7 | 2.14e7 |
+| PyTorch, `torch.compile` | 4.30e8 | 101.2 (rollout 29.1, update 72.1) | 249 W | 1.73e6 | 2.47e6 |
+| PyTorch, eager | 4.32e7 | 1007.5 (rollout 936.9, update 70.6) | 140.5 W | 3.07e5 | 6.58e5 |
+
+The kernel has 22.5 times the throughput of `torch.compile` and 224 times
+the throughput of eager PyTorch. For each joule of board energy, it does 10.6
+and 59.7 times as many steps.
+
+Time to threshold: the training stops at the first iteration with a batch
+mean return of -0.85 m or more and a success fraction of 0.90 or more. Each
+iteration ends with a sync and a read of the statistics. The clock starts
+after one warm-up iteration on a separate instance, so it does not include
+the compile time. The cold compile of `torch.compile` took 12.1 s.
+
+| Implementation | Iterations to threshold, seeds 2 to 6 | Time, median [min, max] |
+|---|---|---|
+| Fused CUDA kernel | 56, 59, 61, 54, 65 | 273 ms [243, 317] |
+| PyTorch, `torch.compile` | 55, 59, 61, 54, 65 | 5.50 s [5.26, 6.13] |
+| PyTorch, eager | 56, 61, 61, 55, 65 | 62.3 s [56.5, 66.2] |
+
+The three implementations need almost the same number of iterations,
+because they sample the same actions. The differences come from f32
+rounding. The time difference is therefore the throughput difference.
+
+### Nsight Compute: `grpo_sv`
+
+`ncu_summary.json`, one launch (340 blocks × 128 threads), with the clocks
+that ncu sets (SM 2.54 GHz):
+
+| Metric | Value |
+|---|---|
+| Duration | 4.46 ms |
+| SM throughput (`sm__throughput.avg.pct_of_peak_sustained_elapsed`) | 53.3 % |
+| DRAM throughput (`gpu__dram_throughput.avg.pct_of_peak_sustained_elapsed`) | 0.11 % |
+| Achieved occupancy (`sm__warps_active.avg.pct_of_peak_sustained_active`) | 16.5 % (theoretical 16.7 %: 8 of 48 warps) |
+| Occupancy limit | registers (203 for each thread) and shared memory (44,049 bytes for each block): 2 blocks for each SM |
+| Issue active / FMA pipe / shared memory pipe | 55.1 % / 37.8 % / 41.2 % |
+| Largest warp stall reasons (cycles for each issued instruction) | `wait` 0.98, `short_scoreboard` 0.55, `not_selected` 0.35, `no_instruction` 0.25, `mio_throttle` 0.20 |
+
+The kernel almost never uses DRAM: the weights are in shared memory, and the
+state of each trajectory is in registers. It is latency-bound at 8 warps for
+each SM. The register file holds 9 warps of 203 registers (208 after the
+allocation rounding), but a block has 4 warps. The full report
+(`ncu_full.ncu-repz`, 14 MB) has the roofline and the source counters.
+
+### Limits of v0.3.0
+
+- Board power from nvidia-smi only. The CPU energy is not in the numbers.
+  The mean `utilization.gpu` over each power file (which includes 1.5 s
+  without load) is 91 % for the kernel, 73 % for `torch.compile` and 51 % for
+  eager PyTorch. In eager mode the GPU waits for the host for about half of
+  the time, so the GPU energy alone favours eager PyTorch.
+
+- `torch.compile` uses the default mode, without CUDA graphs. A CUDA graph
+  baseline or hand-written Triton kernels can be faster.
+
+- One machine and one 10 s run for each throughput number. Earlier runs on
+  the same day, without other GPU processes and without receipts, gave 4.38
+  to 4.81 ms for each kernel iteration.
+
+- The cubin hashes in `cubins.sha256` identify the binaries of this receipts
+  run only. With `-lineinfo`, the cubin contains the source paths and the
+  modification times.
+
 ## What the Lean file proves
 
 `lean/Symplectic.lean` uses core Lean 4 only. All scalars are in an arbitrary
@@ -239,12 +347,16 @@ The file does not prove these items:
 ## Reproduce
 
 Requirements: an `sm_120` GPU, the NVIDIA driver, CUDA 13.1 `nvcc`, GCC 15 or
-older for `nvcc`, Rust 1.96 or newer, and elan.
+older for `nvcc`, Rust 1.96 or newer, and elan. The benchmark also needs a
+Python with torch (with `sm_120` kernels, for example 2.14.1+cu130) and numpy,
+and Nsight Compute.
 
 	cargo test --release -- --nocapture
 	cargo run --release -- info
 	cargo run --release -- drift --out out
 	cargo run --release -- train --iters 300 --method sv --seed 2 --out out/sv
+	python benches/vs_pytorch.py all out/bench --bench target/release/bsrl-bench
+	benches/ncu.sh target/release/bsrl out/ncu
 	cd lean && lake build && lake env lean PrintAxioms.lean
 
 To make the receipts for a commit from a clean clone:

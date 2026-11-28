@@ -2,7 +2,10 @@
 
 ## v0.3.0: comparison with PyTorch and Nsight Compute receipts
 
-Not released. Branch `stage3-bench`.
+Branch `stage3-bench`, not merged and not tagged. Code commit: `242e30c`. The
+receipts in `docs/results/v0.3.0/` come from a clean clone of that commit
+(`tools/receipts.sh 242e30c`). The README section "Results of v0.3.0" gives
+the numbers.
 
 ### Added
 
@@ -14,6 +17,17 @@ Not released. Branch `stage3-bench`.
   protocol.
 
 - `benches/ncu.sh`: the Nsight Compute receipts.
+
+### Changes to the plan
+
+- The plan expected about 10 warps for each SM. ncu measures 8: the
+  registers allow 9 warps, but a block has 4 warps, so 2 blocks fit.
+
+- The energy uses `power.draw.instant`. On this driver `power.draw` is a
+  1 s average. The receipts record both.
+
+- The core (`cuda/` and `src/`) did not grow, except for the namespace
+  comment. The benchmark code is in `benches/`.
 
 ### Changed
 
