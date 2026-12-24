@@ -3,8 +3,32 @@
 Acrobot physics in CUDA for consumer Blackwell (`sm_120a`, RTX 5090), with a
 symplectic and a non-symplectic integrator, a core Lean 4 proof of the
 integrator properties, GRPO training in one fused kernel, and receipts for
-each release. Later stages add a baseline comparison (v0.3.0) and a web page
-(v0.4.0).
+each release. The latest benchmark study is on the public `stage3-bench` branch.
+A web page (v0.4.0) is planned.
+
+## Quick overview for reviewers
+
+This is an AI-assisted personal research project exploring how numerical
+physics fidelity affects reinforcement learning and how GPU kernel fusion can
+reduce training overhead. The code, proof, and raw measurement receipts are
+available for inspection; these are measured research results, not a
+production system or a claim of independent implementation throughout.
+
+- **Stable release (v0.2.0):** [13 passing integration tests](docs/results/v0.2.0/test.log),
+  [Lean proof receipt](docs/results/v0.2.0/lean.txt),
+  [cross-integrator evaluation](docs/results/v0.2.0/cross_eval.csv).
+  Seed 2 with 100 iterations and 43,520 trajectories per iteration reached
+  92.05% swing-up success (tip height above 1 m at least once, not upright balancing).
+- **Benchmark study (public branch, not a tagged release):**
+  [stage3-bench source and full methodology](https://github.com/vladdiethecoder/blackwell-symplectic-rl/tree/4f5ecc54c836bc60ae87c9926ad845ad5f186601),
+  [raw throughput summary](https://github.com/vladdiethecoder/blackwell-symplectic-rl/blob/4f5ecc54c836bc60ae87c9926ad845ad5f186601/docs/results/v0.3.0/bench/summary.csv),
+  [equivalence-check log](https://github.com/vladdiethecoder/blackwell-symplectic-rl/blob/4f5ecc54c836bc60ae87c9926ad845ad5f186601/docs/results/v0.3.0/bench.log).
+  On one RTX 5090, the fused kernel measured 9.69 billion physics steps/s
+  versus 430 million with the specified vectorized `torch.compile` baseline
+  (22.5×, equal-math test passed; one 10 s measurement each, no CUDA graphs in
+  the baseline). This is physics-step throughput, not model tokens/s or a
+  general PyTorch speedup. The Lean proof addresses the abstract integrator,
+  not the floating-point CUDA implementation.
 
 ## Status
 
@@ -12,7 +36,7 @@ each release. Later stages add a baseline comparison (v0.3.0) and a web page
 |---|---|---|
 | 1. Physics kernel and Lean proof | v0.1.0 | Done. Receipts in `docs/results/v0.1.0/`. |
 | 2. Fused rollout and GRPO kernel | v0.2.0 | Done. Receipts in `docs/results/v0.2.0/`. |
-| 3. Nsight Compute and baseline comparison | v0.3.0 | Not started. |
+| 3. Nsight Compute and baseline comparison | v0.3.0 candidate | Completed study on [stage3-bench](https://github.com/vladdiethecoder/blackwell-symplectic-rl/tree/4f5ecc54c836bc60ae87c9926ad845ad5f186601); not merged or tagged. |
 | 4. Web page | v0.4.0 | Not started. |
 
 ## Layout
@@ -247,9 +271,10 @@ older for `nvcc`, Rust 1.96 or newer, and elan.
 	cargo run --release -- train --iters 300 --method sv --seed 2 --out out/sv
 	cd lean && lake build && lake env lean PrintAxioms.lean
 
-To make the receipts for a commit from a clean clone:
+To make new receipts for a commit from a clean clone, use a separate output
+directory so historical evidence is not overwritten:
 
-	tools/receipts.sh <commit>
+	tools/receipts.sh <commit> /tmp/bsrl-receipts-new
 
 ## Build notes for this host
 
